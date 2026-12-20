@@ -1,0 +1,117 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { AirportFilter, MapAirport } from "@/lib/airports";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
+import { normalizeAltitudeRange, sanitizePreferences } from "@/lib/preferences";
+import type {
+  FlightFilters,
+  MapViewport,
+  TrafficFilter,
+  UnitSystem,
+} from "@/types/flight";
+
+const DEFAULT_VIEWPORT: MapViewport = {
+  lat: 52.23,
+  lon: 21.01,
+  radiusNm: 80,
+  zoom: 7,
+};
+
+const DEFAULT_FILTERS: FlightFilters = {
+  query: "",
+  traffic: "all",
+  minAltFt: 0,
+  maxAltFt: 50_000,
+};
+
+interface RadarState {
+  selectedHex: string | null;
+  detailsOpen: boolean;
+  selectedAirport: MapAirport | null;
+  airportDetailsOpen: boolean;
+  followSelected: boolean;
+  paused: boolean;
+  units: UnitSystem;
+  locale: Locale;
+  airportFilter: AirportFilter;
+  viewport: MapViewport;
+  filters: FlightFilters;
+  userLocation: { lat: number; lon: number } | null;
+  selectAircraft: (hex: string | null) => void;
+  closeDetails: () => void;
+  selectAirport: (airport: MapAirport | null) => void;
+  closeAirportDetails: () => void;
+  setFollowSelected: (follow: boolean) => void;
+  setPaused: (paused: boolean) => void;
+  setUnits: (units: UnitSystem) => void;
+  setLocale: (locale: Locale) => void;
+  setAirportFilter: (airportFilter: AirportFilter) => void;
+  setViewport: (viewport: MapViewport) => void;
+  setQuery: (query: string) => void;
+  setTraffic: (traffic: TrafficFilter) => void;
+  setAltitudeRange: (minAltFt: number, maxAltFt: number) => void;
+  setUserLocation: (location: { lat: number; lon: number } | null) => void;
+}
+
+export const useRadarStore = create<RadarState>()(
+  persist(
+    (set) => ({
+      selectedHex: null,
+      detailsOpen: false,
+      selectedAirport: null,
+      airportDetailsOpen: false,
+      followSelected: false,
+      paused: false,
+      units: "aviation",
+      locale: DEFAULT_LOCALE,
+      airportFilter: "all",
+      viewport: DEFAULT_VIEWPORT,
+      filters: DEFAULT_FILTERS,
+      userLocation: null,
+      selectAircraft: (hex) =>
+        set((state) => ({
+          selectedHex: hex,
+          detailsOpen: hex != null,
+          followSelected: hex ? state.followSelected : false,
+          selectedAirport: hex ? null : state.selectedAirport,
+          airportDetailsOpen: hex ? false : state.airportDetailsOpen,
+        })),
+      closeDetails: () => set({ detailsOpen: false }),
+      selectAirport: (airport) =>
+        set({
+          selectedAirport: airport,
+          airportDetailsOpen: airport != null,
+          detailsOpen: false,
+        }),
+      closeAirportDetails: () => set({ airportDetailsOpen: false }),
+      setFollowSelected: (followSelected) => set({ followSelected }),
+      setPaused: (paused) => set({ paused }),
+      setUnits: (units) => set({ units }),
+      setLocale: (locale) => set({ locale }),
+      setAirportFilter: (airportFilter) => set({ airportFilter }),
+      setViewport: (viewport) => set({ viewport }),
+      setQuery: (query) =>
+        set((state) => ({ filters: { ...state.filters, query } })),
+      setTraffic: (traffic) =>
+        set((state) => ({ filters: { ...state.filters, traffic } })),
+      setAltitudeRange: (minAltFt, maxAltFt) =>
+        set((state) => ({
+          filters: { ...state.filters, ...normalizeAltitudeRange(minAltFt, maxAltFt) },
+        })),
+      setUserLocation: (userLocation) => set({ userLocation }),
+    }),
+    {
+      name: "flai-preferences",
+      skipHydration: true,
+      partialize: (state) => ({
+        units: state.units,
+        locale: state.locale,
+        airportFilter: state.airportFilter,
+      }),
+      merge: (persisted, current) => ({
+        ...current,
+        ...sanitizePreferences(persisted),
+      }),
+    },
+  ),
+);
