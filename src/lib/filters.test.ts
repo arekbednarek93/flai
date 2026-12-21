@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { filterAircraft, searchAircraft } from "./filters";
-import type { Aircraft } from "../types/flight";
+import type { Aircraft, FlightFilters } from "../types/flight";
 
 const sample: Aircraft[] = [
   {
@@ -53,6 +53,16 @@ const sample: Aircraft[] = [
   },
 ];
 
+const defaults: FlightFilters = {
+  query: "",
+  kind: "all",
+  showAirborne: true,
+  showGround: false,
+  showEmergency: false,
+  minAltFt: 0,
+  maxAltFt: 50000,
+};
+
 describe("filters", () => {
   it("searches by callsign, registration, hex, and type", () => {
     expect(searchAircraft(sample, "lot")[0]?.hex).toBe("48af01");
@@ -61,41 +71,51 @@ describe("filters", () => {
     expect(searchAircraft(sample, "b38m")[0]?.hex).toBe("48af01");
   });
 
-  it("filters military, helicopters, and emergencies", () => {
+  it("hides ground and emergency traffic by default", () => {
+    expect(filterAircraft(sample, defaults).map((item) => item.hex)).toEqual(["48af01"]);
+  });
+
+  it("filters military, helicopters, ground, and emergencies as independent layers", () => {
     const military = filterAircraft(sample, {
-      query: "",
-      traffic: "military",
-      minAltFt: 0,
-      maxAltFt: 50000,
+      ...defaults,
+      kind: "military",
+      showGround: true,
+      showEmergency: true,
     });
     const helicopters = filterAircraft(sample, {
-      query: "",
-      traffic: "helicopter",
-      minAltFt: 0,
-      maxAltFt: 50000,
+      ...defaults,
+      kind: "helicopter",
+      showGround: true,
+      showEmergency: true,
     });
     const emergency = filterAircraft(sample, {
-      query: "",
-      traffic: "emergency",
-      minAltFt: 0,
-      maxAltFt: 50000,
+      ...defaults,
+      showAirborne: false,
+      showEmergency: true,
+    });
+    const ground = filterAircraft(sample, {
+      ...defaults,
+      showAirborne: false,
+      showGround: true,
+      showEmergency: true,
     });
 
     expect(military.map((item) => item.hex)).toEqual(["ae266c"]);
     expect(helicopters.map((item) => item.hex)).toEqual(["ae266c"]);
     expect(emergency.map((item) => item.hex)).toEqual(["ae266c"]);
+    expect(ground.map((item) => item.hex)).toEqual(["ae266c"]);
   });
 
   it("hides airborne traffic outside the altitude window and keeps ground traffic at 0 ft", () => {
     const highOnly = filterAircraft(sample, {
-      query: "",
-      traffic: "all",
+      ...defaults,
       minAltFt: 30000,
       maxAltFt: 40000,
     });
     const withGround = filterAircraft(sample, {
-      query: "",
-      traffic: "all",
+      ...defaults,
+      showGround: true,
+      showEmergency: true,
       minAltFt: 0,
       maxAltFt: 10000,
     });

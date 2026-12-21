@@ -6,6 +6,8 @@ import {
   parseOurAirportsCsv,
   safeHttpUrl,
   toAirportCollection,
+  airportFilterFromToggles,
+  airportToggles,
   visibleAirports,
 } from "./airports";
 
@@ -54,5 +56,12 @@ describe("airports", () => {
     expect(findAirportByCode(airports, "EPKS")?.kind).toBe("military");
     expect(safeHttpUrl("javascript:alert(1)")).toBeNull();
     expect(safeHttpUrl("https://example.com")).toBe("https://example.com/");
+  });
+
+  it("maps independent civilian and military toggles to an airport filter", () => {
+    expect(airportToggles("civilian")).toEqual({ civilian: true, military: false });
+    expect(airportFilterFromToggles(true, false)).toBe("civilian");
+    expect(airportFilterFromToggles(true, true)).toBe("all");
+    expect(airportFilterFromToggles(false, false)).toBe("off");
   });
 });

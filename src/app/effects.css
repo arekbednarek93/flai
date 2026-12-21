@@ -47,6 +47,11 @@
   transition: width 400ms ease;
 }
 
+.sp-route-peek {
+  opacity: 1;
+  translate: 0 0;
+}
+
 .sp-results {
   opacity: 1;
 }
@@ -107,8 +112,9 @@
 
   .sp-results,
   .sp-media,
-  .sp-filter[open] > div {
-    animation: sp-fade-up 180ms ease;
+  .sp-filter[open] > div,
+  .sp-route-peek {
+    animation: sp-fade-up 220ms ease;
   }
 
   .sp-icon-btn:active,

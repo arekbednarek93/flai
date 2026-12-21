@@ -12,7 +12,8 @@ export type DataSourceId = "adsb.lol" | "adsb.fi" | "opensky";
 
 export type UnitSystem = "aviation" | "metric";
 
-export type TrafficFilter = "all" | "military" | "helicopter" | "ground" | "airborne" | "emergency";
+export type TrafficKind = "all" | "military" | "helicopter";
+export type TrafficLayer = "airborne" | "ground" | "emergency";
 
 export interface Aircraft {
   hex: string;
@@ -136,7 +137,10 @@ export interface MapViewport {
 
 export interface FlightFilters {
   query: string;
-  traffic: TrafficFilter;
+  kind: TrafficKind;
+  showAirborne: boolean;
+  showGround: boolean;
+  showEmergency: boolean;
   minAltFt: number;
   maxAltFt: number;
 }

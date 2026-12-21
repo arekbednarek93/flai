@@ -7,6 +7,8 @@ import {
   iconImageId,
   rasterizeSvg,
 } from "@/lib/aircraft-icons";
+import { aircraftHaloScale, aircraftIconSizeExpression } from "@/lib/aircraft-scale";
+import { ensureRouteLayers } from "@/lib/map-route-layers";
 
 export const AIRCRAFT_SOURCE = "aircraft";
 export const TRAIL_SOURCE = "trail";
@@ -81,81 +83,7 @@ export function ensureRadarLayers(map: MapLibreMap): void {
     map.addSource(ROUTE_AIRPORT_SOURCE, { type: "geojson", data: EMPTY_POINTS });
   }
 
-  if (!map.getLayer(ROUTE_LAYER)) {
-    map.addLayer({
-      id: ROUTE_LAYER,
-      type: "line",
-      source: ROUTE_SOURCE,
-      paint: {
-        "line-color": "#7dd3fc",
-        "line-width": 2.4,
-        "line-opacity": 0.82,
-        "line-dasharray": [1.4, 1.2],
-        "line-blur": 0.3,
-      },
-    });
-  }
-
-  if (!map.getLayer(ROUTE_AIRPORT_LAYER)) {
-    map.addLayer({
-      id: ROUTE_AIRPORT_LAYER,
-      type: "symbol",
-      source: ROUTE_AIRPORT_SOURCE,
-      layout: {
-        "icon-image": [
-          "case",
-          ["==", ["get", "role"], "origin"],
-          AIRPORT_ICON_ORIGIN,
-          AIRPORT_ICON_DESTINATION,
-        ],
-        "icon-size": 0.28,
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
-      },
-      paint: {
-        "icon-opacity": 1,
-      },
-    });
-  }
-
-  if (!map.getLayer(ROUTE_AIRPORT_LABEL_LAYER)) {
-    map.addLayer({
-      id: ROUTE_AIRPORT_LABEL_LAYER,
-      type: "symbol",
-      source: ROUTE_AIRPORT_SOURCE,
-      layout: {
-        "text-field": ["concat", ["get", "roleLabel"], "  ", ["get", "code"]],
-        "text-size": 13,
-        "text-offset": [0, 1.7],
-        "text-anchor": "top",
-        "text-allow-overlap": true,
-      },
-      paint: {
-        "text-color": [
-          "case",
-          ["==", ["get", "role"], "origin"],
-          "#bbf7d0",
-          "#bae6fd",
-        ],
-        "text-halo-color": "#020617",
-        "text-halo-width": 1.6,
-      },
-    });
-  }
-
-  if (!map.getLayer(TRAIL_LAYER)) {
-    map.addLayer({
-      id: TRAIL_LAYER,
-      type: "line",
-      source: TRAIL_SOURCE,
-      paint: {
-        "line-color": "#67e8f9",
-        "line-width": 3.4,
-        "line-opacity": 0.95,
-        "line-blur": 0.4,
-      },
-    });
-  }
+  ensureRouteLayers(map);
 
   if (!map.getLayer(EMERGENCY_LAYER)) {
     map.addLayer({
@@ -195,7 +123,7 @@ export function ensureRadarLayers(map: MapLibreMap): void {
       source: AIRCRAFT_SOURCE,
       layout: {
         "icon-image": ["get", "icon"],
-        "icon-size": ["case", ["==", ["get", "selected"], 1], 0.72, 0.56],
+        "icon-size": aircraftIconSizeExpression(),
         "icon-rotate": ["get", "track"],
         "icon-rotation-alignment": "map",
         "icon-allow-overlap": true,
@@ -212,10 +140,10 @@ export function ensureRadarLayers(map: MapLibreMap): void {
       id: AIRCRAFT_LABEL_LAYER,
       type: "symbol",
       source: AIRCRAFT_SOURCE,
-      minzoom: 7.5,
+      minzoom: 8.2,
       layout: {
         "text-field": ["get", "callsign"],
-        "text-size": 11,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8.2, 10, 11, 12],
         "text-offset": [0, 1.3],
         "text-anchor": "top",
         "text-optional": true,
@@ -230,11 +158,20 @@ export function ensureRadarLayers(map: MapLibreMap): void {
 }
 
 export function pulseRadarLayers(map: MapLibreMap, timestamp: number): void {
+  const scale = aircraftHaloScale(map.getZoom());
   if (map.getLayer(EMERGENCY_LAYER)) {
-    map.setPaintProperty(EMERGENCY_LAYER, "circle-radius", 14 + Math.sin(timestamp / 280) * 4);
+    map.setPaintProperty(
+      EMERGENCY_LAYER,
+      "circle-radius",
+      (12 + Math.sin(timestamp / 280) * 3) * scale,
+    );
   }
   if (map.getLayer(SELECTED_LAYER)) {
-    map.setPaintProperty(SELECTED_LAYER, "circle-radius", 18 + Math.sin(timestamp / 340) * 3);
+    map.setPaintProperty(
+      SELECTED_LAYER,
+      "circle-radius",
+      (15 + Math.sin(timestamp / 340) * 2.5) * scale,
+    );
     map.setPaintProperty(
       SELECTED_LAYER,
       "circle-opacity",

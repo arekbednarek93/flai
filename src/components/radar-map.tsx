@@ -19,6 +19,7 @@ import {
   setGeoJsonData,
 } from "@/lib/map-setup";
 import { selectedPathCollections } from "@/lib/flight-path";
+import { emphasizeRouteLayers } from "@/lib/map-route-layers";
 import { startRadarMapLiveLoop } from "@/lib/radar-map-live";
 import { addLocalizedMapControls, applyMapLibreLocale, mapLibreLocale } from "@/lib/map-locale";
 import { useI18n } from "@/hooks/use-i18n";
@@ -47,6 +48,7 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
   const trailRef = useRef<Array<{ lat: number; lon: number }>>([]);
   const locale = useRadarStore((state) => state.locale);
   const selectedHex = useRadarStore((state) => state.selectedHex);
+  const detailsOpen = useRadarStore((state) => state.detailsOpen);
   const followSelected = useRadarStore((state) => state.followSelected);
   const paused = useRadarStore((state) => state.paused);
   const selectAircraft = useRadarStore((state) => state.selectAircraft);
@@ -202,7 +204,8 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
     setGeoJsonData(map, TRAIL_SOURCE, paths.flown);
     setGeoJsonData(map, ROUTE_SOURCE, paths.remaining);
     setGeoJsonData(map, ROUTE_AIRPORT_SOURCE, toRouteAirportCollection(route, locale));
-  }, [aircraft, locale, route, selectedHex, track]);
+    emphasizeRouteLayers(map, Boolean(route) && !detailsOpen);
+  }, [aircraft, detailsOpen, locale, route, selectedHex, track]);
 
   useEffect(() => {
     const map = mapRef.current;

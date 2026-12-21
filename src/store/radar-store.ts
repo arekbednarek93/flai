@@ -2,11 +2,16 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { AirportFilter, MapAirport } from "@/lib/airports";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
-import { normalizeAltitudeRange, sanitizePreferences } from "@/lib/preferences";
+import {
+  AIRPORT_SCOPE_VERSION,
+  normalizeAltitudeRange,
+  sanitizePreferences,
+} from "@/lib/preferences";
 import type {
   FlightFilters,
   MapViewport,
-  TrafficFilter,
+  TrafficKind,
+  TrafficLayer,
   UnitSystem,
 } from "@/types/flight";
 
@@ -19,7 +24,10 @@ const DEFAULT_VIEWPORT: MapViewport = {
 
 const DEFAULT_FILTERS: FlightFilters = {
   query: "",
-  traffic: "all",
+  kind: "all",
+  showAirborne: true,
+  showGround: false,
+  showEmergency: false,
   minAltFt: 0,
   maxAltFt: 50_000,
 };
@@ -48,7 +56,8 @@ interface RadarState {
   setAirportFilter: (airportFilter: AirportFilter) => void;
   setViewport: (viewport: MapViewport) => void;
   setQuery: (query: string) => void;
-  setTraffic: (traffic: TrafficFilter) => void;
+  setTrafficKind: (kind: TrafficKind) => void;
+  setTrafficLayer: (layer: TrafficLayer, visible: boolean) => void;
   setAltitudeRange: (minAltFt: number, maxAltFt: number) => void;
   setUserLocation: (location: { lat: number; lon: number } | null) => void;
 }
@@ -64,7 +73,7 @@ export const useRadarStore = create<RadarState>()(
       paused: false,
       units: "aviation",
       locale: DEFAULT_LOCALE,
-      airportFilter: "all",
+      airportFilter: "civilian",
       viewport: DEFAULT_VIEWPORT,
       filters: DEFAULT_FILTERS,
       userLocation: null,
@@ -92,8 +101,17 @@ export const useRadarStore = create<RadarState>()(
       setViewport: (viewport) => set({ viewport }),
       setQuery: (query) =>
         set((state) => ({ filters: { ...state.filters, query } })),
-      setTraffic: (traffic) =>
-        set((state) => ({ filters: { ...state.filters, traffic } })),
+      setTrafficKind: (kind) =>
+        set((state) => ({ filters: { ...state.filters, kind } })),
+      setTrafficLayer: (layer, visible) =>
+        set((state) => ({
+          filters: {
+            ...state.filters,
+            showAirborne: layer === "airborne" ? visible : state.filters.showAirborne,
+            showGround: layer === "ground" ? visible : state.filters.showGround,
+            showEmergency: layer === "emergency" ? visible : state.filters.showEmergency,
+          },
+        })),
       setAltitudeRange: (minAltFt, maxAltFt) =>
         set((state) => ({
           filters: { ...state.filters, ...normalizeAltitudeRange(minAltFt, maxAltFt) },
@@ -107,6 +125,7 @@ export const useRadarStore = create<RadarState>()(
         units: state.units,
         locale: state.locale,
         airportFilter: state.airportFilter,
+        airportScopeVersion: AIRPORT_SCOPE_VERSION,
       }),
       merge: (persisted, current) => ({
         ...current,

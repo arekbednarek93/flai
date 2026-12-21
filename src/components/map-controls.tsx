@@ -1,20 +1,10 @@
 "use client";
 
 import { Locate } from "lucide-react";
-import type { AirportFilter } from "@/lib/airports";
+import { airportFilterFromToggles, airportToggles } from "@/lib/airports";
 import { usePanelPresence } from "@/hooks/use-drawer-presence";
 import { useI18n } from "@/hooks/use-i18n";
 import { useRadarStore } from "@/store/radar-store";
-
-const AIRPORT_FILTERS: Array<{
-  id: AirportFilter;
-  key: "airportsAll" | "airportsCivilian" | "airportsMilitary" | "airportsOff";
-}> = [
-  { id: "all", key: "airportsAll" },
-  { id: "civilian", key: "airportsCivilian" },
-  { id: "military", key: "airportsMilitary" },
-  { id: "off", key: "airportsOff" },
-];
 
 interface MapControlsProps {
   onCenter: (lat: number, lon: number) => void;
@@ -25,6 +15,7 @@ export function MapControls({ onCenter }: MapControlsProps) {
   const airportFilter = useRadarStore((state) => state.airportFilter);
   const panelOpen = usePanelPresence();
   const setAirportFilter = useRadarStore((state) => state.setAirportFilter);
+  const toggles = airportToggles(airportFilter);
   const setUserLocation = useRadarStore((state) => state.setUserLocation);
 
   const locate = () => {
@@ -59,18 +50,39 @@ export function MapControls({ onCenter }: MapControlsProps) {
         <p className="mb-2 hidden text-[10px] tracking-[0.16em] text-slate-400 uppercase lg:block">
           {t("airports")}
         </p>
-        <div className="sp-scroll flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
-          {AIRPORT_FILTERS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={airportFilter === item.id}
-              className="sp-chip shrink-0 rounded-xl text-left lg:w-full"
-              onClick={() => setAirportFilter(item.id)}
-            >
-              {t(item.key)}
-            </button>
-          ))}
+        <div
+          className="sp-scroll flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
+          role="group"
+          aria-label={t("airports")}
+        >
+          <button
+            type="button"
+            aria-pressed={toggles.civilian}
+            className="sp-chip shrink-0 rounded-xl text-left lg:w-full"
+            onClick={() =>
+              setAirportFilter(airportFilterFromToggles(!toggles.civilian, toggles.military))
+            }
+          >
+            {t("airportsCivilian")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={toggles.military}
+            className="sp-chip shrink-0 rounded-xl text-left lg:w-full"
+            onClick={() =>
+              setAirportFilter(airportFilterFromToggles(toggles.civilian, !toggles.military))
+            }
+          >
+            {t("airportsMilitary")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={airportFilter === "off"}
+            className="sp-chip shrink-0 rounded-xl text-left lg:w-full"
+            onClick={() => setAirportFilter(airportFilter === "off" ? "civilian" : "off")}
+          >
+            {t("airportsOff")}
+          </button>
         </div>
       </div>
     </div>

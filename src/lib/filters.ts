@@ -1,4 +1,4 @@
-import type { Aircraft, FlightFilters } from "@/types/flight";
+import type { Aircraft, FlightFilters, TrafficKind, TrafficLayer } from "@/types/flight";
 
 export function matchesQuery(aircraft: Aircraft, query: string): boolean {
   const needle = query.trim().toLowerCase();
@@ -11,21 +11,28 @@ export function matchesQuery(aircraft: Aircraft, query: string): boolean {
     .some((value) => value.toLowerCase().includes(needle));
 }
 
-export function matchesTraffic(aircraft: Aircraft, traffic: FlightFilters["traffic"]): boolean {
-  switch (traffic) {
+export function matchesKind(aircraft: Aircraft, kind: TrafficKind): boolean {
+  switch (kind) {
     case "military":
       return aircraft.military;
     case "helicopter":
       return aircraft.icon === "helicopter";
-    case "ground":
-      return aircraft.onGround;
-    case "airborne":
-      return !aircraft.onGround;
-    case "emergency":
-      return aircraft.emergency;
     default:
       return true;
   }
+}
+
+export function matchesLayers(
+  aircraft: Aircraft,
+  layers: Pick<FlightFilters, "showAirborne" | "showGround" | "showEmergency">,
+): boolean {
+  if (aircraft.emergency) {
+    return layers.showEmergency;
+  }
+  if (aircraft.onGround) {
+    return layers.showGround;
+  }
+  return layers.showAirborne;
 }
 
 export function matchesAltitude(aircraft: Aircraft, minAltFt: number, maxAltFt: number): boolean {
@@ -42,7 +49,8 @@ export function filterAircraft(aircraft: Aircraft[], filters: FlightFilters): Ai
   return aircraft.filter(
     (item) =>
       matchesQuery(item, filters.query) &&
-      matchesTraffic(item, filters.traffic) &&
+      matchesKind(item, filters.kind) &&
+      matchesLayers(item, filters) &&
       matchesAltitude(item, filters.minAltFt, filters.maxAltFt),
   );
 }
@@ -53,4 +61,14 @@ export function searchAircraft(aircraft: Aircraft[], query: string, limit = 8): 
     return [];
   }
   return aircraft.filter((item) => matchesQuery(item, needle)).slice(0, limit);
+}
+
+export function layerEnabled(filters: FlightFilters, layer: TrafficLayer): boolean {
+  if (layer === "airborne") {
+    return filters.showAirborne;
+  }
+  if (layer === "ground") {
+    return filters.showGround;
+  }
+  return filters.showEmergency;
 }

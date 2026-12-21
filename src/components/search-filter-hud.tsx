@@ -3,34 +3,39 @@
 import { RefreshCw, Search } from "lucide-react";
 import { FlaiLogo } from "@/components/flai-logo";
 import { LanguageSwitch } from "@/components/language-switch";
+import { TrafficFilterBar } from "@/components/traffic-filter-bar";
 import { UnitValue } from "@/components/unit-value";
 import { usePanelPresence } from "@/hooks/use-drawer-presence";
 import { useI18n } from "@/hooks/use-i18n";
 import { searchAircraft } from "@/lib/filters";
 import { formatAltitude } from "@/lib/units";
 import { useRadarStore } from "@/store/radar-store";
-import type { Aircraft, TrafficFilter } from "@/types/flight";
-
-const TRAFFIC_OPTIONS: Array<{ id: TrafficFilter; key: "trafficAll" | "trafficMilitary" | "trafficHelicopter" | "trafficAirborne" | "trafficGround" | "trafficEmergency" }> = [
-  { id: "all", key: "trafficAll" },
-  { id: "military", key: "trafficMilitary" },
-  { id: "helicopter", key: "trafficHelicopter" },
-  { id: "airborne", key: "trafficAirborne" },
-  { id: "ground", key: "trafficGround" },
-  { id: "emergency", key: "trafficEmergency" },
-];
+import type { Aircraft } from "@/types/flight";
 
 interface SearchFilterHudProps {
   aircraft: Aircraft[];
   onRefresh: () => void;
   refreshing: boolean;
+  onFindFlight: (query: string) => void;
+  findingFlight: boolean;
+  findError: string | null;
+  myFlight: string | null;
+  onOpenMyFlight: () => void;
 }
 
-export function SearchFilterHud({ aircraft, onRefresh, refreshing }: SearchFilterHudProps) {
+export function SearchFilterHud({
+  aircraft,
+  onRefresh,
+  refreshing,
+  onFindFlight,
+  findingFlight,
+  findError,
+  myFlight,
+  onOpenMyFlight,
+}: SearchFilterHudProps) {
   const { locale, t } = useI18n();
   const filters = useRadarStore((state) => state.filters);
   const setQuery = useRadarStore((state) => state.setQuery);
-  const setTraffic = useRadarStore((state) => state.setTraffic);
   const setAltitudeRange = useRadarStore((state) => state.setAltitudeRange);
   const units = useRadarStore((state) => state.units);
   const selectAircraft = useRadarStore((state) => state.selectAircraft);
@@ -59,22 +64,42 @@ export function SearchFilterHud({ aircraft, onRefresh, refreshing }: SearchFilte
           </div>
         </div>
 
-        <search className="flex items-center">
-          <label className="relative min-w-0 flex-1">
-            <span className="sr-only">{t("searchLabel")}</span>
-            <Search
-              aria-hidden="true"
-              size={16}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-cyan-200/70"
-            />
-            <input
-              value={filters.query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("searchPlaceholder")}
-              autoComplete="off"
-              className="sp-input"
-            />
-          </label>
+        <search>
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onFindFlight(filters.query);
+            }}
+          >
+            <label className="relative min-w-0 flex-1" htmlFor="flight-search">
+              <span className="sr-only">{t("searchLabel")}</span>
+              <Search
+                aria-hidden="true"
+                size={16}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-cyan-200/70"
+              />
+              <input
+                id="flight-search"
+                name="q"
+                type="search"
+                value={filters.query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("searchPlaceholder")}
+                autoComplete="off"
+                className="sp-input"
+              />
+            </label>
+            <button type="submit" className="sp-btn shrink-0" disabled={findingFlight}>
+              {findingFlight ? t("findingFlight") : t("findFlight")}
+            </button>
+          </form>
+          {findError ? <p className="mt-2 text-xs text-rose-300">{findError}</p> : null}
+          {myFlight ? (
+            <button type="button" className="sp-chip mt-2" onClick={onOpenMyFlight}>
+              {t("openMyFlight")}: {myFlight}
+            </button>
+          ) : null}
         </search>
 
         {results.length > 0 ? (
@@ -99,19 +124,7 @@ export function SearchFilterHud({ aircraft, onRefresh, refreshing }: SearchFilte
           </ul>
         ) : null}
 
-        <div className="sp-scroll flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
-          {TRAFFIC_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={filters.traffic === option.id}
-              className="sp-chip"
-              onClick={() => setTraffic(option.id)}
-            >
-              {t(option.key)}
-            </button>
-          ))}
-        </div>
+        <TrafficFilterBar />
 
         <details className="sp-filter rounded-2xl border border-cyan-300/10 bg-slate-950/40 px-3 py-2 text-xs text-slate-300">
           <summary className="cursor-pointer select-none font-medium text-slate-200">

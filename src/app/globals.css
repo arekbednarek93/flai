@@ -315,3 +315,10 @@ body {
   clip: auto;
   white-space: normal;
 }
+
+.sp-chip-alert[aria-pressed="true"],
+.sp-chip-alert[aria-pressed="true"]:hover {
+  border-color: transparent;
+  background: linear-gradient(180deg, #fca5a5, #ef4444);
+  color: #450a0a;
+}

@@ -4,6 +4,26 @@ export type AirportKind = "civilian" | "military";
 export type AirportSize = "large" | "medium" | "small";
 export type AirportFilter = "all" | "civilian" | "military" | "off";
 
+export function airportToggles(filter: AirportFilter): { civilian: boolean; military: boolean } {
+  return {
+    civilian: filter === "all" || filter === "civilian",
+    military: filter === "all" || filter === "military",
+  };
+}
+
+export function airportFilterFromToggles(civilian: boolean, military: boolean): AirportFilter {
+  if (civilian && military) {
+    return "all";
+  }
+  if (civilian) {
+    return "civilian";
+  }
+  if (military) {
+    return "military";
+  }
+  return "off";
+}
+
 export interface MapAirport {
   id: string;
   icao: string;

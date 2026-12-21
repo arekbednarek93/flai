@@ -19,7 +19,15 @@ describe("preferences", () => {
     ).toEqual({
       locale: "pl",
       units: "aviation",
-      airportFilter: "all",
+      airportFilter: "civilian",
     });
+  });
+
+  it("migrates the old all-airports default to civilian only", () => {
+    expect(sanitizePreferences({ airportFilter: "all" }).airportFilter).toBe("civilian");
+    expect(
+      sanitizePreferences({ airportFilter: "all", airportScopeVersion: 2 }).airportFilter,
+    ).toBe("all");
+    expect(sanitizePreferences({ airportFilter: "military" }).airportFilter).toBe("military");
   });
 });

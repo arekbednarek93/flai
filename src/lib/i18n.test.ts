@@ -42,6 +42,7 @@ describe("i18n", () => {
     expect(t("pl", "dep")).toBe("Odlot");
     expect(t("pl", "arr")).toBe("Przylot");
     expect(t("en", "altitudeAmsl")).toBe("m AMSL");
+    expect(t("pl", "reopenDetails")).toBe("Szczegóły lotu");
     expect(t("pl", "mapZoomIn")).toBe("Przybliż");
     expect(t("en", "mapZoomIn")).toBe("Zoom in");
   });

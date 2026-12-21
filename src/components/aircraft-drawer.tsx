@@ -5,12 +5,14 @@ import { useEffect, useRef } from "react";
 import { AircraftTechnicalSection } from "@/components/aircraft-technical-section";
 import { AircraftTelemetrySection } from "@/components/aircraft-telemetry-section";
 import { FlightRouteCard } from "@/components/flight-route-card";
+import { FlightShareActions } from "@/components/flight-share-actions";
 import { useI18n } from "@/hooks/use-i18n";
 import { useAircraftDetails } from "@/hooks/use-aircraft-details";
 import { useAircraftPhoto } from "@/hooks/use-aircraft-photo";
 import { useAircraftRoute } from "@/hooks/use-aircraft-route";
 import { haversineNm } from "@/lib/geo";
 import { formatCountryLabel } from "@/lib/i18n";
+import { readFlightSearchParam } from "@/lib/my-flight";
 import { withCurrentLeg } from "@/lib/route";
 import { useDrawerPresence } from "@/hooks/use-drawer-presence";
 import { useRadarStore } from "@/store/radar-store";
@@ -154,6 +156,11 @@ export function AircraftDrawer({ aircraft, open }: AircraftDrawerProps) {
         route={route}
         loading={routeQuery.isFetching || detailsQuery.isFetching}
         units={units}
+      />
+      <FlightShareActions
+        flightQuery={
+          readFlightSearchParam() ?? route?.callsignIata ?? visibleAircraft.callsign
+        }
       />
 
       <AircraftTelemetrySection

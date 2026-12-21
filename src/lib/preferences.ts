@@ -5,6 +5,18 @@ import type { UnitSystem } from "@/types/flight";
 const LOCALES = new Set<Locale>(["pl", "en"]);
 const UNITS = new Set<UnitSystem>(["aviation", "metric"]);
 const AIRPORT_FILTERS = new Set<AirportFilter>(["all", "civilian", "military", "off"]);
+export const AIRPORT_SCOPE_VERSION = 2;
+
+function migrateAirportFilter(raw: Record<string, unknown>): AirportFilter {
+  const stored = raw.airportFilter as AirportFilter;
+  if (!AIRPORT_FILTERS.has(stored)) {
+    return "civilian";
+  }
+  if (raw.airportScopeVersion !== AIRPORT_SCOPE_VERSION && stored === "all") {
+    return "civilian";
+  }
+  return stored;
+}
 
 export function normalizeAltitudeRange(
   minAltFt: number,
@@ -25,8 +37,6 @@ export function sanitizePreferences(value: unknown): {
   return {
     locale: LOCALES.has(raw.locale as Locale) ? (raw.locale as Locale) : DEFAULT_LOCALE,
     units: UNITS.has(raw.units as UnitSystem) ? (raw.units as UnitSystem) : "aviation",
-    airportFilter: AIRPORT_FILTERS.has(raw.airportFilter as AirportFilter)
-      ? (raw.airportFilter as AirportFilter)
-      : "all",
+    airportFilter: migrateAirportFilter(raw),
   };
 }
