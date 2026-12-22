@@ -2,16 +2,18 @@ import { FlaiMark } from "@/components/flai-mark";
 
 interface FlaiLogoProps {
   kicker: string;
+  compact?: boolean;
 }
 
-export function FlaiLogo({ kicker }: FlaiLogoProps) {
+export function FlaiLogo({ kicker, compact = false }: FlaiLogoProps) {
   return (
-    <div className="sp-brand flex min-w-0 items-center gap-3">
-      <FlaiMark className="sp-brand-mark h-9 w-9 shrink-0 sm:h-14 sm:w-14" />
+    <div className={`sp-brand flex shrink-0 items-center ${compact ? "gap-1.5" : "gap-2"}`}>
+      <FlaiMark className={`sp-brand-mark shrink-0 ${compact ? "h-8 w-8" : "h-9 w-9"}`} />
       <div className="min-w-0">
-        <p className="sp-kicker hidden leading-none min-[400px]:block">{kicker}</p>
-        <h1 className="sp-brand-name">FLAI</h1>
+        {compact ? null : <p className="sp-kicker hidden leading-none lg:block">{kicker}</p>}
+        <h1 className={`sp-brand-name ${compact ? "sp-brand-name-compact" : ""}`}>FLAI</h1>
       </div>
     </div>
   );
 }
+

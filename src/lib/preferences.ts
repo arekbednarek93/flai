@@ -2,7 +2,7 @@ import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
 import type { AirportFilter } from "@/lib/airports";
 import type { UnitSystem } from "@/types/flight";
 
-const LOCALES = new Set<Locale>(["pl", "en"]);
+const LOCALES = new Set<Locale>(["pl", "en", "de", "uk", "cs", "es", "fr", "it"]);
 const UNITS = new Set<UnitSystem>(["aviation", "metric"]);
 const AIRPORT_FILTERS = new Set<AirportFilter>(["all", "civilian", "military", "off"]);
 export const AIRPORT_SCOPE_VERSION = 2;

@@ -1,4 +1,5 @@
 import { haversineNm } from "@/lib/geo";
+import type { Locale } from "@/lib/i18n";
 import type { FlightRoute } from "@/types/flight";
 
 export interface RouteProgress {
@@ -24,14 +25,14 @@ export function routeProgress(
   return { flownNm, remainingNm, percent, etaMinutes };
 }
 
-export function formatEta(minutes: number | null, locale: "pl" | "en" = "pl"): string {
+export function formatEta(minutes: number | null, locale: Locale = "pl"): string {
   if (minutes == null || !Number.isFinite(minutes)) {
     return "—";
   }
   const rounded = Math.max(0, Math.round(minutes));
   const hours = Math.floor(rounded / 60);
   const mins = rounded % 60;
-  const hourLabel = locale === "pl" ? "godz." : "h";
+  const hourLabel = locale === "pl" ? "godz." : locale === "de" ? "Std." : locale === "cs" ? "h" : "h";
   if (hours === 0) {
     return `${mins} min`;
   }

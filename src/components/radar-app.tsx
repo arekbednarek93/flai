@@ -9,6 +9,8 @@ import { MapControls } from "@/components/map-controls";
 import { RadarSweep } from "@/components/radar-sweep";
 import { RoutePeek } from "@/components/route-peek";
 import { SearchFilterHud } from "@/components/search-filter-hud";
+import { CreatorCredit } from "@/components/creator-credit";
+import { SettingsRail } from "@/components/settings-rail";
 import { SkySideStack } from "@/components/sky-side-stack";
 import { useI18n } from "@/hooks/use-i18n";
 import { useAircraftRoute } from "@/hooks/use-aircraft-route";
@@ -21,7 +23,7 @@ import { aircraftInViewport } from "@/lib/flight-coverage";
 import { filterAircraft } from "@/lib/filters";
 import { normalizeFlightQuery } from "@/lib/flight-query";
 import { t as translate } from "@/lib/i18n";
-import { readFlightSearchParam, readMyFlight, writeFlightSearchParam } from "@/lib/my-flight";
+import { readFlightSearchParam, readMyFlight, writeFlightSearchParam, writeMyFlight } from "@/lib/my-flight";
 import { withCurrentLeg } from "@/lib/route";
 import { isSameSelectedAircraft, mergeSelectedAircraft, stabilizeFleet } from "@/lib/selected-aircraft";
 import { useRadarStore } from "@/store/radar-store";
@@ -93,9 +95,12 @@ export function RadarApp() {
     () => null,
   );
   const lookup = useFlightLookup(trackedFlight, paused);
+  const scheduledFlight =
+    trackedFlight && lookup.isFetched && !lookup.data?.aircraft ? (lookup.data?.schedule ?? null) : null;
   const findError =
     invalidQuery ||
-    (trackedFlight && (lookup.isError || (lookup.isFetched && !lookup.data?.aircraft)))
+    (trackedFlight &&
+      (lookup.isError || (lookup.isFetched && !lookup.data?.aircraft && !lookup.data?.schedule)))
       ? t("flightNotFound")
       : null;
   const centeredHexRef = useRef<string | null>(null);
@@ -228,19 +233,24 @@ export function RadarApp() {
         <MapLegends />
         <SearchFilterHud
           aircraft={identifiedAircraft}
-          onRefresh={() => {
-            void flights.refetch();
-          }}
           refreshing={flights.isFetching}
           onFindFlight={findFlight}
-          findingFlight={Boolean(trackedFlight) && lookup.isFetching && !lookup.data?.aircraft}
+          findingFlight={
+            Boolean(trackedFlight) &&
+            lookup.isFetching &&
+            !lookup.data?.aircraft &&
+            !lookup.data?.schedule
+          }
           findError={findError}
+          scheduledFlight={scheduledFlight}
+          scheduledFlightQuery={trackedFlight}
           myFlight={myFlight}
           onOpenMyFlight={() => {
             if (myFlight) {
               findFlight(myFlight);
             }
           }}
+          onClearMyFlight={() => writeMyFlight(null)}
         />
         <MapControls
           onCenter={(lat, lon) => {
@@ -256,7 +266,14 @@ export function RadarApp() {
             onOpen={() => selectAircraft(selected.hex)}
           />
         ) : null}
+        <SettingsRail
+          onRefresh={() => {
+            void flights.refetch();
+          }}
+          refreshing={flights.isFetching}
+        />
         <SkySideStack onOpenFlight={openFactFlight} />
+        <CreatorCredit />
         <AircraftDrawer
           aircraft={selected}
           open={detailsOpen}

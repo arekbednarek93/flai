@@ -19,14 +19,20 @@
 }
 
 .sp-brand-name {
-  margin-top: 0.2rem;
-  font-size: clamp(1.15rem, 5.4vw, 1.9rem);
+  margin-top: 0.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.22em;
   line-height: 1;
   color: #f8fafc;
   text-shadow: 0 0 12px rgba(103, 232, 249, 0.22);
   text-transform: uppercase;
+}
+
+.sp-brand-name-compact {
+  margin-top: 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.16em;
 }
 
 .sp-section {
@@ -46,6 +52,10 @@
   transition:
     border-color 160ms ease,
     box-shadow 160ms ease;
+}
+
+.sp-input-with-filter {
+  padding-right: 2.7rem;
 }
 
 .sp-input:focus {

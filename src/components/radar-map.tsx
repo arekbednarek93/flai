@@ -24,7 +24,7 @@ import {
 import { selectedPathCollections } from "@/lib/flight-path";
 import { emphasizeRouteLayers } from "@/lib/map-route-layers";
 import { startRadarMapLiveLoop } from "@/lib/radar-map-live";
-import { addLocalizedMapControls, collapseMapAttribution, mapLibreLocale } from "@/lib/map-locale";
+import { addLocalizedMapControls, mapLibreLocale } from "@/lib/map-locale";
 import { applyMapDisplay } from "@/lib/map-display";
 import { useI18n } from "@/hooks/use-i18n";
 import { useMapDisplay } from "@/hooks/use-map-display";
@@ -104,7 +104,7 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
       zoom: viewport.zoom,
       pitch: 0,
       maxPitch: 0,
-      attributionControl: { compact: true },
+      attributionControl: false,
       locale: mapLibreLocale(useRadarStore.getState().locale),
     });
     addLocalizedMapControls(map, useRadarStore.getState().locale);
@@ -132,7 +132,6 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
       setGeoJsonData(map, AIRPORT_SOURCE, toAirportCollection(airportsRef.current, useRadarStore.getState().locale));
       setAirportSelection(map, useRadarStore.getState().selectedAirport?.id ?? null);
       setUserLocationMarker(map, useRadarStore.getState().userLocation);
-      collapseMapAttribution(map);
       applyMapDisplay(map, useRadarStore.getState().atcBoundaries);
       publishViewportNow();
     };
@@ -169,6 +168,9 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
       }
     });
     bindAircraftSelection(map, AIRCRAFT_LAYER, selectAircraft);
+    map.on("click", () => {
+      window.dispatchEvent(new Event("flai:map-interact"));
+    });
     bindMapBackgroundDismiss(
       map,
       [

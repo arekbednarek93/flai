@@ -121,8 +121,10 @@
 }
 
 .sp-hud,
-.sp-legend,
-.sp-legend-stack,
+.sp-legend-rail,
+.sp-facts-rail,
+.sp-settings-rail,
+.sp-about-rail,
 .sp-map-controls {
   transition:
     padding 240ms ease,
@@ -259,8 +261,10 @@
   }
 
   .sp-hud,
-  .sp-legend,
-  .sp-legend-stack,
+  .sp-legend-rail,
+  .sp-facts-rail,
+  .sp-settings-rail,
+  .sp-about-rail,
   .sp-map-controls {
     transition: opacity 120ms ease;
   }

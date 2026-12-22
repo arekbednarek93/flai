@@ -5,6 +5,8 @@ import {
   normalizeFlightQuery,
 } from "@/lib/flight-query";
 import { normalizeAdsbResponse } from "@/lib/normalize";
+import { lookupFlightSchedule } from "@/lib/flight-schedule-service";
+import type { ScheduleLeg } from "@/lib/flight-schedule";
 import { fetchJson } from "@/lib/upstream";
 import type { Aircraft, DataSourceId, RawAdsbResponse } from "@/types/flight";
 
@@ -13,6 +15,7 @@ export interface FlightLookupResult {
   aircraft: Aircraft | null;
   source: DataSourceId | null;
   resolvedCallsign: string | null;
+  schedule: ScheduleLeg | null;
 }
 
 const lookupCache = new TtlCache<FlightLookupResult>(8000);
@@ -95,7 +98,7 @@ async function readRouteHint(query: string) {
 export async function lookupFlight(rawQuery: string): Promise<FlightLookupResult> {
   const query = normalizeFlightQuery(rawQuery);
   if (!query) {
-    return { query: rawQuery, aircraft: null, source: null, resolvedCallsign: null };
+    return { query: rawQuery, aircraft: null, source: null, resolvedCallsign: null, schedule: null };
   }
 
   const cached = lookupCache.get(query);
@@ -103,7 +106,16 @@ export async function lookupFlight(rawQuery: string): Promise<FlightLookupResult
     return cached;
   }
 
-  let match = await lookupCallsign(query.replace(/-/g, ""));
+  const normalized = query.replace(/-/g, "");
+  const schedulePromise = (async () => {
+    const direct = await lookupFlightSchedule([normalized]);
+    if (direct) {
+      return direct;
+    }
+    const hint = await readRouteHint(query);
+    return lookupFlightSchedule(flightLookupCandidates(query, hint));
+  })();
+  let match = await lookupCallsign(normalized);
   if (!match) {
     const route = await readRouteHint(query);
     for (const candidate of flightLookupCandidates(query, route)) {
@@ -126,6 +138,7 @@ export async function lookupFlight(rawQuery: string): Promise<FlightLookupResult
     aircraft: match?.aircraft ?? null,
     source: match?.source ?? null,
     resolvedCallsign: match?.aircraft.callsign ?? null,
+    schedule: match ? null : await schedulePromise,
   };
   lookupCache.set(query, result);
   return result;

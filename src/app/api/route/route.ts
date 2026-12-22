@@ -1,7 +1,8 @@
 import { TtlCache } from "@/lib/cache";
+import { scheduleForRoute } from "@/lib/flight-schedule-service";
 import { normalizeCallsign, routeFromAdsbdb, routeFromVrs } from "@/lib/route";
 import { fetchJson } from "@/lib/upstream";
-import type { RouteResponse } from "@/types/flight";
+import type { FlightRoute, RouteResponse } from "@/types/flight";
 
 const routeCache = new TtlCache<RouteResponse>(24 * 60 * 60 * 1000);
 
@@ -26,7 +27,9 @@ export async function GET(request: Request) {
   const cacheKey = callsign;
   const cached = routeCache.get(cacheKey);
   if (cached) {
-    return Response.json(cached);
+    return Response.json({
+      route: cached.route ? await withSchedule(cached.route) : null,
+    } satisfies RouteResponse);
   }
 
   let route = null;
@@ -51,7 +54,22 @@ export async function GET(request: Request) {
     }
   }
 
-  const response: RouteResponse = { route };
-  routeCache.set(cacheKey, response);
-  return Response.json(response);
+  routeCache.set(cacheKey, { route });
+  return Response.json({
+    route: route ? await withSchedule(route) : null,
+  } satisfies RouteResponse);
+}
+
+async function withSchedule(route: FlightRoute): Promise<FlightRoute> {
+  const legs = await Promise.all(
+    route.airports.slice(0, -1).map((origin, index) =>
+      scheduleForRoute({
+        ...route,
+        origin,
+        destination: route.airports[index + 1]!,
+      }),
+    ),
+  );
+  const schedule = legs.filter((leg) => leg != null);
+  return schedule.length > 0 ? { ...route, schedule } : route;
 }

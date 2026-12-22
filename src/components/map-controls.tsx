@@ -36,7 +36,7 @@ export function MapControls({ onCenter }: MapControlsProps) {
 
   return (
     <div
-      className={`sp-map-controls absolute bottom-[calc(3.8rem+var(--sp-safe-bottom))] left-[max(0.5rem,var(--sp-safe-left))] z-10 flex max-w-[min(16rem,calc(100%-4.5rem))] flex-col items-start gap-2 lg:bottom-16 lg:left-3 ${
+      className={`sp-map-controls absolute bottom-[calc(3.4rem+var(--sp-safe-bottom))] left-[max(0.5rem,var(--sp-safe-left))] z-10 flex max-w-[min(16rem,calc(100%-4.5rem))] flex-col items-start gap-2 lg:bottom-4 lg:left-3 ${
         panelOpen ? "max-lg:pointer-events-none max-lg:translate-y-2 max-lg:opacity-0" : "max-lg:opacity-100"
       }`}
     >

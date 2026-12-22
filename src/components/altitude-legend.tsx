@@ -13,14 +13,14 @@ export function AltitudeLegend() {
   const units = useRadarStore((state) => state.units);
 
   return (
-    <aside className="sp-legend" aria-label={t("altitudeColors")}>
-      <div className="sp-legend-scale" aria-hidden="true" />
-      <ul className="sp-legend-list">
+    <section aria-label={t("altitudeColors")}>
+      <p className="sp-legend-rail-title">{t("altitudeColors")}</p>
+      <ul className="sp-legend-rail-list">
         {ITEMS.map((item) => {
           const fullLabel = altitudeBandLabel(item, units, locale);
           const shortLabel = altitudeBandShortLabel(item, units, locale);
           return (
-            <li key={item} className="sp-legend-item">
+            <li key={item} className="sp-legend-rail-item">
               <span className="sp-legend-swatch" style={{ backgroundColor: BAND_COLORS[item] }} />
               {item === "ground" ? (
                 <span title={fullLabel}>{shortLabel}</span>
@@ -33,6 +33,6 @@ export function AltitudeLegend() {
           );
         })}
       </ul>
-    </aside>
+    </section>
   );
 }

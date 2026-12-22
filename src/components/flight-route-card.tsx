@@ -2,6 +2,7 @@
 
 import { UnitValue } from "@/components/unit-value";
 import { useI18n } from "@/hooks/use-i18n";
+import { scheduleForAirports } from "@/lib/flight-schedule";
 import { formatEta, routeProgress } from "@/lib/flight-progress";
 import { formatDistanceNm } from "@/lib/units";
 import type { Aircraft, FlightRoute, UnitSystem } from "@/types/flight";
@@ -28,6 +29,11 @@ export function FlightRouteCard({ aircraft, route, loading, units }: FlightRoute
   }
 
   const progress = routeProgress(route, aircraft.lat, aircraft.lon, aircraft.groundSpeedKt);
+  const schedule = scheduleForAirports(
+    route.schedule,
+    route.origin.iata ?? route.origin.icao,
+    route.destination.iata ?? route.destination.icao,
+  );
 
   return (
     <section className="sp-section mb-3">
@@ -39,6 +45,7 @@ export function FlightRouteCard({ aircraft, route, loading, units }: FlightRoute
             {route.origin.iata ?? route.origin.icao}
           </p>
           <p className="truncate text-xs text-slate-400">{route.origin.city ?? route.origin.name}</p>
+          <p className="mt-1 font-mono text-sm text-emerald-100">{schedule?.departure ?? "—"}</p>
         </div>
         <span className="rounded-full border border-cyan-300/20 px-2 py-1 text-cyan-300">→</span>
         <div className="text-right">
@@ -49,8 +56,10 @@ export function FlightRouteCard({ aircraft, route, loading, units }: FlightRoute
           <p className="truncate text-xs text-slate-400">
             {route.destination.city ?? route.destination.name}
           </p>
+          <p className="mt-1 font-mono text-sm text-sky-100">{schedule?.arrival ?? "—"}</p>
         </div>
       </div>
+      {schedule ? <p className="mt-2 text-[11px] text-slate-500">{t("scheduleLocal")}</p> : null}
       {route.airlineName || route.callsignIata ? (
         <p className="mt-2 text-xs text-slate-300">
           {[route.airlineName, route.callsignIata].filter(Boolean).join(" · ")}

@@ -78,4 +78,34 @@ describe("lookupFlight", () => {
     expect(result.aircraft?.registration).toBe("SP-LSB");
     expect(result.source).toBe("adsb.fi");
   });
+
+  it("returns the scheduled departure when the flight is not airborne yet", async () => {
+    fetchJsonMock.mockImplementation(async (url: string) => {
+      if (url.includes("/callsign/")) {
+        return { ac: [] };
+      }
+      if (url.includes("adsbdb.com")) {
+        return { response: {} };
+      }
+      if (url.includes("/v1/flights/LO282")) {
+        return {
+          route: ["LHR", "WAW"],
+          legs: [{ org: "LHR", dst: "WAW", dep: "10:35", arr: "14:10", last: "2026-12-21" }],
+        };
+      }
+      if (url.includes("/v1/airports/LHR")) {
+        return { tz: "Europe/London" };
+      }
+      throw new Error(`unexpected url ${url}`);
+    });
+
+    const result = await lookupFlight("LO282");
+    expect(result.aircraft).toBeNull();
+    expect(result.schedule).toEqual({
+      origin: "LHR",
+      destination: "WAW",
+      departure: "10:35",
+      arrival: "14:10",
+    });
+  });
 });

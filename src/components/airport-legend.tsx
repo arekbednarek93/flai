@@ -14,25 +14,26 @@ export function AirportLegend() {
   }
 
   return (
-    <aside className="sp-legend sp-airport-legend" aria-label={t("airports")}>
-      <ul className="sp-legend-list">
+    <section aria-label={t("airports")}>
+      <p className="sp-legend-rail-title">{t("airports")}</p>
+      <ul className="sp-legend-rail-list">
         {toggles.civilian ? (
-          <li className="sp-legend-item">
+          <li className="sp-legend-rail-item">
             <span className="sp-airport-swatch sp-airport-swatch-civilian" />
             <span>{t("airportCivilian")}</span>
           </li>
         ) : null}
         {toggles.military ? (
-          <li className="sp-legend-item">
+          <li className="sp-legend-rail-item">
             <span className="sp-airport-swatch sp-airport-swatch-military" />
             <span>{t("airportMilitary")}</span>
           </li>
         ) : null}
-        <li className="sp-legend-item">
+        <li className="sp-legend-rail-item">
           <span className="sp-airport-swatch sp-airport-swatch-small" />
           <span>{t("airportSizeSmall")}</span>
         </li>
       </ul>
-    </aside>
+    </section>
   );
 }

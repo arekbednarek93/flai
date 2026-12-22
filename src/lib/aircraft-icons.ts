@@ -25,7 +25,7 @@ export const BAND_COLORS: Record<AltitudeBand, string> = {
   emergency: "#ef4444",
 };
 
-const PATHS: Record<AircraftIconKind, string> = {
+export const AIRCRAFT_ICON_PATHS: Record<AircraftIconKind, string> = {
   jet: "M32 3.5c1.6 0 2.7 3.4 2.8 8.2v12.1l16.7 7.1v3.3l-16.5-3.4v12.4l6.2 4.6v2.5L32 47.8l-9.2 2.5v-2.5l6.2-4.6V30.8L12.5 34.2v-3.3l16.7-7.1V11.7C29.3 6.9 30.4 3.5 32 3.5Z",
   heavy:
     "M32 2.8c1.8 0 3 3.6 3.1 8.8v11.2L58 31.2v3.6L35.1 31.2v14.2l7.4 5.2v2.7L32 50.4l-10.5 2.9v-2.7l7.4-5.2V31.2L6 34.8v-3.6l22.9-8.4V11.6C29 6.4 30.2 2.8 32 2.8Z",
@@ -41,7 +41,7 @@ const PATHS: Record<AircraftIconKind, string> = {
 
 export function aircraftSvg(kind: AircraftIconKind, color: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
-    <path d="${PATHS[kind]}" fill="${color}" stroke="#020617" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="${AIRCRAFT_ICON_PATHS[kind]}" fill="${color}" stroke="#020617" stroke-width="1.6" stroke-linejoin="round"/>
   </svg>`;
 }
 

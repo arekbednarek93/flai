@@ -12,7 +12,7 @@ describe("preferences", () => {
   it("drops invalid persisted locale and units", () => {
     expect(
       sanitizePreferences({
-        locale: "de",
+        locale: "xx",
         units: "imperial",
         basemap: "satellite",
       }),

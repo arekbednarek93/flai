@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/i18n";
 
-const CATEGORY_LABELS: Record<string, Record<Locale, string>> = {
+const CATEGORY_LABELS: Record<string, Partial<Record<Locale, string>>> = {
   A0: { pl: "Brak kategorii", en: "No category" },
   A1: { pl: "Lekki", en: "Light" },
   A2: { pl: "Mały", en: "Small" },
@@ -23,7 +23,7 @@ const CATEGORY_LABELS: Record<string, Record<Locale, string>> = {
   C4: { pl: "Przeszkoda grupowa", en: "Cluster obstacle" },
 };
 
-const NAV_MODE_LABELS: Record<string, Record<Locale, string>> = {
+const NAV_MODE_LABELS: Record<string, Partial<Record<Locale, string>>> = {
   autopilot: { pl: "Autopilot", en: "Autopilot" },
   vnav: { pl: "Nawigacja pionowa", en: "VNAV" },
   lnav: { pl: "Nawigacja pozioma", en: "LNAV" },
@@ -37,7 +37,7 @@ export function formatAircraftCategory(category: string | null | undefined, loca
   if (!code) {
     return "—";
   }
-  const label = CATEGORY_LABELS[code]?.[locale];
+  const label = CATEGORY_LABELS[code]?.[locale] ?? CATEGORY_LABELS[code]?.en;
   return label ? `${label} (${code})` : code;
 }
 
@@ -46,6 +46,9 @@ export function formatNavModes(modes: string[] | null | undefined, locale: Local
     return "—";
   }
   return modes
-    .map((mode) => NAV_MODE_LABELS[mode.trim().toLowerCase()]?.[locale] ?? mode)
+    .map((mode) => {
+      const labels = NAV_MODE_LABELS[mode.trim().toLowerCase()];
+      return labels?.[locale] ?? labels?.en ?? mode;
+    })
     .join(", ");
 }

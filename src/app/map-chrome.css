@@ -62,25 +62,14 @@
   opacity: 0.72;
 }
 
-.maplibregl-ctrl-attrib.maplibregl-compact {
-  border: 1px solid var(--sp-border);
-  background: var(--sp-panel) !important;
-  color: #cbd5e1;
-  box-shadow: var(--sp-shadow);
-}
-
-.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
-  background-color: rgba(6, 12, 24, 0.92);
-}
-
-.maplibregl-ctrl-attrib a {
-  color: #a5f3fc;
+.maplibregl-ctrl-attrib {
+  display: none !important;
 }
 
 @media (min-width: 1024px) {
   .maplibregl-ctrl-bottom-left {
     left: 0.75rem !important;
-    bottom: 7.6rem !important;
+    bottom: 4.6rem !important;
   }
 }
 
@@ -97,17 +86,11 @@
 
   .maplibregl-ctrl-bottom-left {
     left: max(0.5rem, var(--sp-safe-left)) !important;
-    bottom: calc(8.6rem + var(--sp-safe-bottom)) !important;
+    bottom: calc(7.6rem + var(--sp-safe-bottom)) !important;
   }
 
-  body:has(.sp-speed-legend) .maplibregl-ctrl-bottom-left {
-    bottom: calc(12.2rem + var(--sp-safe-bottom)) !important;
-  }
-
-  .sp-legend-stack {
-    bottom: calc(4.6rem + var(--sp-safe-bottom));
-    left: max(0.5rem, var(--sp-safe-left));
-    max-width: calc(100% - 1rem);
+  body:has(.sp-hud[data-collapsed="true"]) .maplibregl-ctrl-top-left {
+    top: 5.1rem !important;
   }
 
   .sp-sky-facts-panel {
@@ -115,100 +98,11 @@
   }
 }
 
-.sp-legend-stack {
-  position: absolute;
-  bottom: calc(0.7rem + var(--sp-safe-bottom));
-  left: max(4.4rem, calc(var(--sp-safe-left) + 4rem));
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-  max-width: calc(100% - 7.8rem);
-}
-
-.sp-legend {
-  width: max-content;
-  max-width: 100%;
-  border: 1px solid rgba(103, 232, 249, 0.28);
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgba(10, 22, 38, 0.94), rgba(4, 10, 20, 0.9));
-  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.4);
-  padding: 0.38rem 0.55rem 0.42rem;
-  color: #dbe7f3;
-}
-
-.sp-speed-legend {
-  min-width: 11.5rem;
-}
-
-@media (max-width: 1023px) {
-  .sp-speed-legend-title {
-    display: none;
-  }
-
-  .sp-speed-legend {
-    min-width: 10.5rem;
-    padding-top: 0.42rem;
-  }
-}
-
-.sp-speed-legend-title {
-  margin: 0 0.2rem 0.22rem;
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #94a3b8;
-}
-
-.sp-speed-legend-scale {
-  background: linear-gradient(90deg, #22c55e, #eab308, #f97316, #ef4444);
-}
-
-.sp-speed-legend-ends {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.6rem;
-  font-size: 0.62rem;
-  font-weight: 600;
-  color: #dbe7f3;
-}
-
-.sp-legend-scale {
-  height: 3px;
-  margin: 0 0.2rem 0.32rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #4ade80, #facc15, #22d3ee, #c084fc);
-}
-
-.sp-legend-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.22rem 0.38rem;
-}
-
-.sp-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  font-size: 0.64rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
 .sp-legend-swatch {
   width: 0.52rem;
   height: 0.52rem;
   border-radius: 999px;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
-}
-
-.sp-airport-legend {
-  padding-block: 0.32rem;
 }
 
 .sp-airport-swatch {
@@ -233,14 +127,6 @@
   background: transparent;
   border-color: #67e8f9;
   opacity: 0.85;
-}
-
-@media (min-width: 1024px) {
-  .sp-legend-stack {
-    bottom: 1rem;
-    left: 4.75rem;
-    max-width: calc(100% - 24rem);
-  }
 }
 
 @media (forced-colors: active) {

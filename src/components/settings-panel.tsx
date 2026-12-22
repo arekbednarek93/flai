@@ -1,11 +1,17 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { AirportLayerControls } from "@/components/airport-layer-controls";
 import { LanguageSwitch } from "@/components/language-switch";
 import { useI18n } from "@/hooks/use-i18n";
 import { useRadarStore } from "@/store/radar-store";
 
-export function SettingsPanel() {
+interface SettingsPanelProps {
+  onRefresh: () => void;
+  refreshing: boolean;
+}
+
+export function SettingsPanel({ onRefresh, refreshing }: SettingsPanelProps) {
   const { t } = useI18n();
   const units = useRadarStore((state) => state.units);
   const setUnits = useRadarStore((state) => state.setUnits);
@@ -15,24 +21,17 @@ export function SettingsPanel() {
   const setSkyFactsEnabled = useRadarStore((state) => state.setSkyFactsEnabled);
 
   return (
-    <div
-      id="radar-settings"
-      popover="auto"
-      className="sp-panel sp-filter-sheet sp-scroll text-slate-100"
-    >
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="sp-kicker">{t("settings")}</p>
-        <button
-          type="button"
-          className="sp-btn"
-          popoverTarget="radar-settings"
-          popoverTargetAction="hide"
-        >
-          {t("closeSettings")}
-        </button>
-      </div>
+    <div className="sp-settings-rail-panel sp-scroll max-h-[min(62dvh,28rem)] overflow-y-auto text-slate-100">
+      <p className="sp-legend-rail-title">{t("settings")}</p>
 
       <section className="rounded-2xl border border-cyan-300/10 bg-slate-950/40 px-3 py-3">
+        <p className="text-[10px] tracking-[0.16em] text-slate-400 uppercase">{t("language")}</p>
+        <div className="mt-3">
+          <LanguageSwitch />
+        </div>
+      </section>
+
+      <section className="mt-3 rounded-2xl border border-cyan-300/10 bg-slate-950/40 px-3 py-3">
         <p className="text-[10px] tracking-[0.16em] text-slate-400 uppercase">{t("mapSettings")}</p>
         <button
           type="button"
@@ -48,9 +47,15 @@ export function SettingsPanel() {
 
       <section className="mt-3 rounded-2xl border border-cyan-300/10 bg-slate-950/40 px-3 py-3">
         <p className="text-[10px] tracking-[0.16em] text-slate-400 uppercase">{t("appSettings")}</p>
-        <div className="mt-3">
-          <LanguageSwitch />
-        </div>
+        <button
+          type="button"
+          className="sp-btn mt-3 w-full"
+          onClick={onRefresh}
+          disabled={refreshing}
+        >
+          <RefreshCw aria-hidden="true" size={14} className={refreshing ? "animate-spin" : ""} />
+          {t("refreshFlights")}
+        </button>
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={t("units")}>
           <button
             type="button"

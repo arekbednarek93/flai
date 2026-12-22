@@ -35,10 +35,12 @@ export function darkBasemapStyle(): string {
 }
 
 export function tuneBasemapLabels(map: MapLibreMap, locale: Locale = "pl"): void {
-  const textField: ExpressionSpecification =
-    locale === "pl"
-      ? ["coalesce", ["get", "name"], ["get", "name:en"]]
-      : ["coalesce", ["get", "name:en"], ["get", "name"]];
+  const textField: ExpressionSpecification = [
+    "coalesce",
+    ["get", `name:${locale}`],
+    ["get", "name:en"],
+    ["get", "name"],
+  ];
 
   for (const layer of map.getStyle().layers ?? []) {
     if (layer.type !== "symbol" || !layer.id.startsWith("place_")) {

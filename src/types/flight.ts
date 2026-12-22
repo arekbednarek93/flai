@@ -99,6 +99,12 @@ export interface FlightRoute {
   airports: RouteAirport[];
   origin: RouteAirport;
   destination: RouteAirport;
+  schedule?: Array<{
+    origin: string;
+    destination: string;
+    departure: string;
+    arrival: string;
+  }>;
 }
 
 export interface AircraftDetails {

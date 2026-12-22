@@ -4,6 +4,7 @@
 @import "./effects-interact.css";
 @import "./intro.css";
 @import "./intro-motion.css";
+@import "./hud-chrome.css";
 
 :root {
   --background: #030712;

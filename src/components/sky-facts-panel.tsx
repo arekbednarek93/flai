@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { SkyFactFlight } from "@/components/sky-fact-flight";
 import { usePolandSky } from "@/hooks/use-poland-sky";
 import { useI18n } from "@/hooks/use-i18n";
@@ -18,46 +17,20 @@ export function SkyFactsPanel({ onOpenFlight }: SkyFactsPanelProps) {
   const paused = useRadarStore((state) => state.paused);
   const enabled = useRadarStore((state) => state.skyFactsEnabled);
   const setSkyFactsEnabled = useRadarStore((state) => state.setSkyFactsEnabled);
-  const [hidden, setHidden] = useState(false);
-  const factsQuery = usePolandSky(enabled && !hidden, paused);
+  const factsQuery = usePolandSky(enabled, paused);
   const facts = factsQuery.data;
-
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 1023px)");
-    const collapseOnPhone = () => {
-      if (media.matches) {
-        setHidden(true);
-      }
-    };
-    collapseOnPhone();
-    media.addEventListener("change", collapseOnPhone);
-    return () => media.removeEventListener("change", collapseOnPhone);
-  }, []);
 
   if (!enabled) {
     return null;
   }
 
-  if (hidden) {
-    return (
-      <button type="button" className="sp-panel sp-chip sp-sky-facts self-end" onClick={() => setHidden(false)}>
-        {t("skyFacts")}
-      </button>
-    );
-  }
-
   return (
-    <aside className="sp-panel sp-sky-facts sp-sky-facts-panel sp-scroll max-h-[min(42dvh,22rem)] overflow-y-auto rounded-2xl p-3 text-slate-100" aria-label={t("skyFacts")}>
+    <div className="sp-sky-facts-panel sp-scroll max-h-[min(62dvh,28rem)] overflow-y-auto" aria-label={t("skyFacts")}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="sp-kicker">{t("skyFacts")}</p>
-        <div className="flex gap-1">
-          <button type="button" className="sp-chip" onClick={() => setHidden(true)}>
-            {t("hideSkyFacts")}
-          </button>
-          <button type="button" className="sp-chip" onClick={() => setSkyFactsEnabled(false)}>
-            {t("disableSkyFacts")}
-          </button>
-        </div>
+        <p className="sp-legend-rail-title mb-0">{t("skyFacts")}</p>
+        <button type="button" className="sp-chip" onClick={() => setSkyFactsEnabled(false)}>
+          {t("disableSkyFacts")}
+        </button>
       </div>
       {!facts && factsQuery.isError ? (
         <p className="text-xs text-rose-200">{t("skyFactsUnavailable")}</p>
@@ -146,6 +119,6 @@ export function SkyFactsPanel({ onOpenFlight }: SkyFactsPanelProps) {
           </div>
         </dl>
       ) : null}
-    </aside>
+    </div>
   );
 }

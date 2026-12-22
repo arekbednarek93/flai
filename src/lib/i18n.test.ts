@@ -41,6 +41,9 @@ describe("i18n", () => {
     expect(formatCountryName("PL", "pl")).toBe("Polska");
     expect(formatCountryName("ET", "en")).toBe("Ethiopia");
     expect(formatCountryLabel("Ethiopia", "pl", "ET")).toBe("Etiopia");
+    expect(formatCountryLabel("Germany", "pl")).toBe("Niemcy");
+    expect(formatCountryLabel("United Kingdom", "en")).toBe("United Kingdom");
+    expect(formatCountryName("DE", "de")).toBe("Deutschland");
     expect(formatCountryLabel(null, "pl")).toBe("—");
   });
 });
