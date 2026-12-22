@@ -1,14 +1,13 @@
 "use client";
 
-import { RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search, Settings, SlidersHorizontal } from "lucide-react";
+import { FilterPanel } from "@/components/filter-panel";
+import { SettingsPanel } from "@/components/settings-panel";
 import { FlaiLogo } from "@/components/flai-logo";
 import { LanguageSwitch } from "@/components/language-switch";
-import { TrafficFilterBar } from "@/components/traffic-filter-bar";
-import { UnitValue } from "@/components/unit-value";
 import { usePanelPresence } from "@/hooks/use-drawer-presence";
 import { useI18n } from "@/hooks/use-i18n";
-import { searchAircraft } from "@/lib/filters";
-import { formatAltitude } from "@/lib/units";
+import { activeFilterCount, searchAircraft } from "@/lib/filters";
 import { useRadarStore } from "@/store/radar-store";
 import type { Aircraft } from "@/types/flight";
 
@@ -33,14 +32,14 @@ export function SearchFilterHud({
   myFlight,
   onOpenMyFlight,
 }: SearchFilterHudProps) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const filters = useRadarStore((state) => state.filters);
   const setQuery = useRadarStore((state) => state.setQuery);
-  const setAltitudeRange = useRadarStore((state) => state.setAltitudeRange);
-  const units = useRadarStore((state) => state.units);
   const selectAircraft = useRadarStore((state) => state.selectAircraft);
   const panelOpen = usePanelPresence();
+  const query = filters.query.trim();
   const results = searchAircraft(aircraft, filters.query);
+  const filterCount = activeFilterCount(filters);
 
   return (
     <header
@@ -48,7 +47,7 @@ export function SearchFilterHud({
         panelOpen ? "lg:pr-[400px]" : ""
       }`}
     >
-      <div className="sp-panel pointer-events-auto mx-auto flex max-w-5xl flex-col gap-3 rounded-[1.35rem] p-3">
+      <div className="sp-panel pointer-events-auto mx-auto flex max-w-5xl flex-col gap-2 rounded-[1.35rem] p-2 sm:gap-3 sm:p-3">
         <div className="flex items-center justify-between gap-3">
           <FlaiLogo kicker={t("liveRadar")} />
           <div className="flex shrink-0 items-center gap-2">
@@ -66,7 +65,7 @@ export function SearchFilterHud({
 
         <search>
           <form
-            className="flex items-center gap-2"
+            className="flex flex-col gap-2 sm:flex-row sm:items-center"
             onSubmit={(event) => {
               event.preventDefault();
               onFindFlight(filters.query);
@@ -90,11 +89,37 @@ export function SearchFilterHud({
                 className="sp-input"
               />
             </label>
-            <button type="submit" className="sp-btn shrink-0" disabled={findingFlight}>
-              {findingFlight ? t("findingFlight") : t("findFlight")}
-            </button>
+            <div className="flex items-center gap-2">
+              <button type="submit" className="sp-btn min-w-0 flex-1 sm:flex-none" disabled={findingFlight}>
+                {findingFlight ? (
+                  <RefreshCw aria-hidden="true" size={14} className="animate-spin" />
+                ) : null}
+                {findingFlight ? t("findingFlight") : t("findFlight")}
+              </button>
+              <button
+                type="button"
+                className="sp-btn shrink-0"
+                popoverTarget="radar-filters"
+                aria-controls="radar-filters"
+                aria-label={t("filters")}
+              >
+                <SlidersHorizontal aria-hidden="true" size={16} />
+                <span className="hidden sm:inline">{t("filters")}</span>
+                {filterCount > 0 ? <span className="sp-filter-count">{filterCount}</span> : null}
+              </button>
+              <button
+                type="button"
+                className="sp-btn shrink-0"
+                popoverTarget="radar-settings"
+                aria-controls="radar-settings"
+                aria-label={t("settings")}
+              >
+                <Settings aria-hidden="true" size={16} />
+                <span className="hidden sm:inline">{t("settings")}</span>
+              </button>
+            </div>
           </form>
-          {findError ? <p className="mt-2 text-xs text-rose-300">{findError}</p> : null}
+          {findError ? <p className="sp-find-error mt-2 text-xs text-rose-300">{findError}</p> : null}
           {myFlight ? (
             <button type="button" className="sp-chip mt-2" onClick={onOpenMyFlight}>
               {t("openMyFlight")}: {myFlight}
@@ -108,7 +133,7 @@ export function SearchFilterHud({
               <li key={item.hex}>
                 <button
                   type="button"
-                  className="sp-result flex w-full items-center justify-between px-3 py-2.5 text-left text-slate-100 hover:bg-cyan-300/10"
+                  className="sp-result flex w-full items-center justify-between px-3 py-2.5 text-left text-slate-100"
                   onClick={() => {
                     selectAircraft(item.hex);
                     setQuery("");
@@ -123,50 +148,12 @@ export function SearchFilterHud({
             ))}
           </ul>
         ) : null}
+        {query && results.length === 0 ? (
+          <p className="sp-search-empty">{t("searchNoResults")}</p>
+        ) : null}
 
-        <TrafficFilterBar />
-
-        <details className="sp-filter rounded-2xl border border-cyan-300/10 bg-slate-950/40 px-3 py-2 text-xs text-slate-300">
-          <summary className="cursor-pointer select-none font-medium text-slate-200">
-            {t("altitudeFilter")}
-          </summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-2">
-              <span>
-                {t("minAltitude")} (
-                <UnitValue>{formatAltitude(filters.minAltFt, units, locale)}</UnitValue>)
-              </span>
-              <input
-                className="sp-range"
-                type="range"
-                min={0}
-                max={50000}
-                step={500}
-                value={filters.minAltFt}
-                onChange={(event) =>
-                  setAltitudeRange(Number(event.target.value), filters.maxAltFt)
-                }
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span>
-                {t("maxAltitude")} (
-                <UnitValue>{formatAltitude(filters.maxAltFt, units, locale)}</UnitValue>)
-              </span>
-              <input
-                className="sp-range"
-                type="range"
-                min={0}
-                max={50000}
-                step={500}
-                value={filters.maxAltFt}
-                onChange={(event) =>
-                  setAltitudeRange(filters.minAltFt, Number(event.target.value))
-                }
-              />
-            </label>
-          </div>
-        </details>
+        <FilterPanel />
+        <SettingsPanel />
       </div>
     </header>
   );

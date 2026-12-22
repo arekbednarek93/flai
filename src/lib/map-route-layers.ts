@@ -109,7 +109,7 @@ export function ensureRouteLayers(map: MapLibreMap): void {
       source: TRAIL_SOURCE,
       layout: LINE_LAYOUT,
       paint: {
-        "line-color": "#67e8f9",
+        "line-color": ["coalesce", ["get", "color"], "#67e8f9"],
         "line-width": 10,
         "line-opacity": 0.18,
         "line-blur": 1.6,
@@ -126,7 +126,7 @@ export function ensureRouteLayers(map: MapLibreMap): void {
       source: TRAIL_SOURCE,
       layout: LINE_LAYOUT,
       paint: {
-        "line-color": "#a5f3fc",
+        "line-color": ["coalesce", ["get", "color"], "#a5f3fc"],
         "line-width": 3.1,
         "line-opacity": 0.96,
         "line-blur": 0.2,

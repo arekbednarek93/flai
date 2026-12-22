@@ -5,11 +5,16 @@ FLAI is a fast, ad-free, open-source live aircraft radar for the browser. It plo
 ## Features
 
 - Live aircraft from public ADS-B feeds (`adsb.lol`, with `adsb.fi` and OpenSky fallbacks)
+- Viewport coverage that loads traffic for the visible map window, including wider desktop views
 - WebGL symbol layer for hundreds of aircraft at once
 - Dead-reckoning interpolation between ~5 s polls
-- Aircraft drawer with photo, photographer credit, and camera follow
-- Search and filters for military, helicopters, ground/airborne, altitude, and emergency squawks
-- Aviation / metric units and Dark / Light / Satellite basemaps
+- Aircraft drawer with photo, photographer credit, route, speed profile, and camera follow
+- Search and filters for military, helicopters, cargo, ground/airborne, altitude, and emergency squawks
+- Settings for language, units, sky facts, ATC/FIR boundaries, and civilian or military airports
+- Country outlines with a highlight for the country under the map center
+- Small airfields, with Polish airport names in the Polish locale
+- Sky facts for worldwide, EU, and Polish traffic, with flights that can be opened on the map
+- Aviation / metric units and a dark CARTO basemap, with an OpenStreetMap fallback
 - No paid API keys required
 
 ## Run locally
@@ -42,7 +47,10 @@ Vercel will publish a free `*.vercel.app` URL. The MapLibre worker is copied dur
 - Fallback: `https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{radius}`
 - Military: `https://api.adsb.lol/v2/mil`
 - Photos: Planespotters.net public photo API, with photographer attribution
+- Airports: OurAirports
+- Country outlines: Natural Earth
+- FIR boundaries: VATSpy, CC BY-SA 4.0
 
-Viewport queries are capped at 250 NM, matching the public ADS-B point endpoints.
+A single ADS-B point query is capped at 250 NM. When the map window is wider than that, FLAI requests several overlapping point queries and merges the aircraft in view.
 
 `npm run dev` and `npm run build` copy the MapLibre worker into `public/vendor/maplibre-gl` so the map can load tiles under Next.js Turbopack.

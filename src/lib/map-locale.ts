@@ -19,8 +19,18 @@ function setControlLabel(element: Element | null, label: string): void {
   element.setAttribute("title", label);
 }
 
+export function collapseMapAttribution(map: MapLibreMap): void {
+  const attrib = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
+  if (!(attrib instanceof HTMLElement)) {
+    return;
+  }
+  attrib.classList.add("maplibregl-compact");
+  attrib.classList.remove("maplibregl-compact-show");
+  attrib.removeAttribute("open");
+}
+
 export function addLocalizedMapControls(map: MapLibreMap, locale: Locale): void {
-  map.addControl(new NavigationControl({ showCompass: true }), "bottom-right");
+  map.addControl(new NavigationControl({ showCompass: true }), "bottom-left");
   applyMapLibreLocale(map, locale);
 }
 
@@ -35,4 +45,5 @@ export function applyMapLibreLocale(map: MapLibreMap, locale: Locale): void {
     root.querySelector(".maplibregl-ctrl-attrib-button"),
     t(locale, "mapToggleAttribution"),
   );
+  collapseMapAttribution(map);
 }

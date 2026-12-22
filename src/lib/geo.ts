@@ -94,20 +94,33 @@ export function interpolatePosition(
   return destinationPoint(lat, lon, trackDeg, distanceM);
 }
 
+export const MAX_POINT_RADIUS_NM = 250;
+export const MAX_VIEWPORT_RADIUS_NM = 1200;
+const VIEWPORT_RADIUS_PAD = 1.08;
+
 export function clampRadiusNm(radiusNm: number): number {
   if (!Number.isFinite(radiusNm)) {
     return 50;
   }
-  return Math.min(250, Math.max(5, Math.round(radiusNm)));
+  return Math.min(MAX_POINT_RADIUS_NM, Math.max(5, Math.round(radiusNm)));
+}
+
+export function clampViewportRadiusNm(radiusNm: number): number {
+  if (!Number.isFinite(radiusNm)) {
+    return 50;
+  }
+  return Math.min(MAX_VIEWPORT_RADIUS_NM, Math.max(5, Math.round(radiusNm)));
 }
 
 export function viewportRadiusNm(
   centerLat: number,
   centerLon: number,
-  cornerLat: number,
-  cornerLon: number,
+  corners: Array<{ lat: number; lon: number }>,
 ): number {
-  return clampRadiusNm(haversineNm(centerLat, centerLon, cornerLat, cornerLon));
+  const farthest = corners.reduce((max, corner) => {
+    return Math.max(max, haversineNm(centerLat, centerLon, corner.lat, corner.lon));
+  }, 0);
+  return clampViewportRadiusNm(farthest * VIEWPORT_RADIUS_PAD);
 }
 
 export function interpolateGreatCircle(
@@ -176,7 +189,7 @@ export function quantizeViewport(viewport: {
   radiusNm: number;
   zoom: number;
 } {
-  const radiusNm = clampRadiusNm(Math.ceil(viewport.radiusNm / 10) * 10);
+  const radiusNm = clampViewportRadiusNm(Math.ceil(viewport.radiusNm / 10) * 10);
   return {
     lat: Number(viewport.lat.toFixed(2)),
     lon: Number(viewport.lon.toFixed(2)),

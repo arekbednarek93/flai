@@ -1,3 +1,4 @@
+import { withDerivedSpeeds } from "@/lib/track-speed";
 import type { TrackPoint } from "@/types/flight";
 
 export function normalizeOpenSkyTrack(path: unknown): TrackPoint[] {
@@ -10,6 +11,7 @@ export function normalizeOpenSkyTrack(path: unknown): TrackPoint[] {
     if (!Array.isArray(row) || row.length < 3) {
       continue;
     }
+    const timeSec = row[0];
     const lat = row[1];
     const lon = row[2];
     if (typeof lat !== "number" || typeof lon !== "number") {
@@ -19,9 +21,13 @@ export function normalizeOpenSkyTrack(path: unknown): TrackPoint[] {
     if (previous && previous.lat === lat && previous.lon === lon) {
       continue;
     }
-    points.push({ lat, lon });
+    points.push({
+      lat,
+      lon,
+      timeMs: typeof timeSec === "number" ? timeSec * 1000 : null,
+    });
   }
-  return points;
+  return withDerivedSpeeds(points);
 }
 
 export function appendTrackPoint(

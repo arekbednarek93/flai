@@ -8,8 +8,17 @@ describe("aircraft scale", () => {
     expect(aircraftIconSize(7, true)).toBeGreaterThan(aircraftIconSize(7, false));
   });
 
-  it("builds a zoom interpolation for the map layer", () => {
-    expect(aircraftIconSizeExpression()[0]).toBe("interpolate");
+  it("builds a zoom interpolation that keeps selected icons larger", () => {
+    const expression = aircraftIconSizeExpression();
+    expect(expression.slice(0, 3)).toEqual(["interpolate", ["linear"], ["zoom"]]);
+    expect(expression).toContainEqual([
+      "case",
+      ["==", ["get", "selected"], 1],
+      0.48,
+      0.38,
+    ]);
     expect(aircraftHaloScale(5)).toBeLessThan(aircraftHaloScale(9));
+    expect(aircraftIconSize(4, false)).toBe(aircraftIconSize(5, false));
+    expect(aircraftIconSize(12, true)).toBe(aircraftIconSize(11.5, true));
   });
 });

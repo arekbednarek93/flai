@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { quantizeViewport } from "@/lib/geo";
+import { pickFlightSnapshot } from "@/lib/flight-snapshot";
+import { MAX_POINT_RADIUS_NM, quantizeViewport } from "@/lib/geo";
 import type { FlightsResponse, MapViewport } from "@/types/flight";
 
 async function fetchFlights(
@@ -25,10 +26,32 @@ async function fetchFlights(
   return (await response.json()) as FlightsResponse;
 }
 
-export function useFlights(viewport: MapViewport, military: boolean, paused: boolean) {
+export function useFlights(
+  viewport: MapViewport,
+  military: boolean,
+  paused: boolean,
+  enabled: boolean,
+) {
   const queryViewport = quantizeViewport(viewport);
+  const needsWide = !military && queryViewport.radiusNm > MAX_POINT_RADIUS_NM;
+  const nearViewport = {
+    ...queryViewport,
+    radiusNm: Math.min(queryViewport.radiusNm, MAX_POINT_RADIUS_NM),
+  };
+  const refreshMs = paused || !enabled ? false : 5000;
 
-  return useQuery({
+  const near = useQuery({
+    queryKey: ["flights", nearViewport.lat, nearViewport.lon, nearViewport.radiusNm, military],
+    queryFn: ({ signal }) => fetchFlights(nearViewport, military, signal),
+    enabled,
+    refetchInterval: refreshMs,
+    refetchIntervalInBackground: false,
+    placeholderData: (previous) => previous,
+    staleTime: 4000,
+    retry: 1,
+  });
+
+  const wide = useQuery({
     queryKey: [
       "flights",
       queryViewport.lat,
@@ -37,10 +60,26 @@ export function useFlights(viewport: MapViewport, military: boolean, paused: boo
       military,
     ],
     queryFn: ({ signal }) => fetchFlights(queryViewport, military, signal),
-    refetchInterval: paused ? false : 5000,
+    enabled: enabled && needsWide && near.isFetched,
+    refetchInterval: needsWide ? refreshMs : false,
     refetchIntervalInBackground: false,
     placeholderData: (previous) => previous,
     staleTime: 4000,
     retry: 1,
   });
+
+  const data = needsWide
+    ? pickFlightSnapshot(near.data, wide.data, Boolean(wide.data) && !wide.isPlaceholderData)
+    : near.data;
+
+  return {
+    data,
+    isFetching: near.isFetching || wide.isFetching,
+    refetch: async () => {
+      await near.refetch();
+      if (needsWide) {
+        await wide.refetch();
+      }
+    },
+  };
 }

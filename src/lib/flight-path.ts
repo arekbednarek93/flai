@@ -1,5 +1,10 @@
 import { greatCircleLine } from "@/lib/geo";
 import { appendTrackPoint } from "@/lib/track";
+import {
+  FALLBACK_TRAIL_COLOR,
+  speedColor,
+  speedSegments,
+} from "@/lib/track-speed";
 import type { FlightRoute, TrackPoint } from "@/types/flight";
 
 export function buildFlownPath(
@@ -37,21 +42,25 @@ export function buildFlownPath(
 export function toFlownCollection(
   points: TrackPoint[],
 ): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  const segments = speedSegments(points);
+  const hasSpeed = segments.some((segment) => segment.speedKt != null);
+
   return {
     type: "FeatureCollection",
-    features:
-      points.length >= 2
-        ? [
-            {
-              type: "Feature",
-              geometry: {
-                type: "LineString",
-                coordinates: points.map((point) => [point.lon, point.lat]),
-              },
-              properties: {},
-            },
-          ]
-        : [],
+    features: segments.map((segment) => ({
+      type: "Feature",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [segment.from.lon, segment.from.lat],
+          [segment.to.lon, segment.to.lat],
+        ],
+      },
+      properties: {
+        speedKt: segment.speedKt,
+        color: hasSpeed ? speedColor(segment.speedKt) : FALLBACK_TRAIL_COLOR,
+      },
+    })),
   };
 }
 

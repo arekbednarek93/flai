@@ -5,11 +5,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
 import { interpolateAircraft, toAircraftCollection, toEmergencyCollection } from "@/lib/aircraft-geojson";
 import { OSM_FALLBACK_STYLE, darkBasemapStyle, tuneBasemapLabels } from "@/lib/basemaps";
-import { viewportRadiusNm } from "@/lib/geo";
-import { bindAircraftSelection, bindAirportSelection, bindMapCameraEvents, focusAircraft } from "@/lib/map-camera";
+import { readMapViewport } from "@/lib/map-viewport";
+import { bindAircraftSelection, bindAirportSelection, bindMapBackgroundDismiss, bindMapCameraEvents, focusAircraft, releaseFollowOnUserGesture } from "@/lib/map-camera";
 import {
+  AIRCRAFT_LABEL_LAYER,
   AIRCRAFT_LAYER,
   AIRCRAFT_SOURCE,
+  SELECTED_LAYER,
   EMERGENCY_SOURCE,
   ROUTE_AIRPORT_SOURCE,
   ROUTE_SOURCE,
@@ -17,12 +19,16 @@ import {
   ensureRadarLayers,
   registerAircraftIcons,
   setGeoJsonData,
+  setUserLocationMarker,
 } from "@/lib/map-setup";
 import { selectedPathCollections } from "@/lib/flight-path";
 import { emphasizeRouteLayers } from "@/lib/map-route-layers";
 import { startRadarMapLiveLoop } from "@/lib/radar-map-live";
-import { addLocalizedMapControls, applyMapLibreLocale, mapLibreLocale } from "@/lib/map-locale";
+import { addLocalizedMapControls, collapseMapAttribution, mapLibreLocale } from "@/lib/map-locale";
+import { applyMapDisplay } from "@/lib/map-display";
 import { useI18n } from "@/hooks/use-i18n";
+import { useMapDisplay } from "@/hooks/use-map-display";
+import { createMoveDebouncer, MAP_MOVE_DEBOUNCE_MS } from "@/lib/map-viewport-debounce";
 import { toAirportCollection, type MapAirport } from "@/lib/airports";
 import { AIRPORT_SOURCE, ensureAirportLayers, raiseAirportLabelLayers, setAirportSelection } from "@/lib/map-airport-layers";
 import { toRouteAirportCollection } from "@/lib/route-geojson";
@@ -45,7 +51,7 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
   const mapRef = useRef<Map | null>(null);
   const aircraftRef = useRef(aircraft);
   const fetchedAtRef = useRef(fetchedAt);
-  const trailRef = useRef<Array<{ lat: number; lon: number }>>([]);
+  const trailRef = useRef<TrackPoint[]>([]);
   const locale = useRadarStore((state) => state.locale);
   const selectedHex = useRadarStore((state) => state.selectedHex);
   const detailsOpen = useRadarStore((state) => state.detailsOpen);
@@ -54,6 +60,7 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
   const selectAircraft = useRadarStore((state) => state.selectAircraft);
   const selectAirport = useRadarStore((state) => state.selectAirport);
   const selectedAirport = useRadarStore((state) => state.selectedAirport);
+  const userLocation = useRadarStore((state) => state.userLocation);
   const setViewport = useRadarStore((state) => state.setViewport);
 
   const selectedHexRef = useRef(selectedHex);
@@ -75,10 +82,10 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
     airportsRef.current = airports;
     const map = mapRef.current;
     if (map?.getSource(AIRPORT_SOURCE)) {
-      setGeoJsonData(map, AIRPORT_SOURCE, toAirportCollection(airports));
+      setGeoJsonData(map, AIRPORT_SOURCE, toAirportCollection(airports, locale));
       setAirportSelection(map, selectedAirport?.id ?? null);
     }
-  }, [aircraft, fetchedAt, selectedHex, followSelected, paused, route, track, airports, selectedAirport]);
+  }, [aircraft, fetchedAt, selectedHex, followSelected, paused, route, track, airports, selectedAirport, locale]);
 
   useEffect(() => {
     trailRef.current = [];
@@ -104,20 +111,16 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
     mapRef.current = map;
     bindAirportSelection(map, () => airportsRef.current, selectAirport);
 
-    let viewportTimer = 0;
+    const publishViewportNow = () => {
+      if (map.isMoving()) {
+        publishViewport();
+        return;
+      }
+      setViewport(readMapViewport(map));
+    };
+    const viewportDebouncer = createMoveDebouncer(MAP_MOVE_DEBOUNCE_MS, publishViewportNow);
     const publishViewport = () => {
-      window.clearTimeout(viewportTimer);
-      viewportTimer = window.setTimeout(() => {
-        const center = map.getCenter();
-        const bounds = map.getBounds();
-        const corner = bounds.getNorthEast();
-        setViewport({
-          lat: center.lat,
-          lon: center.lng,
-          radiusNm: viewportRadiusNm(center.lat, center.lng, corner.lat, corner.lng),
-          zoom: map.getZoom(),
-        });
-      }, 400);
+      viewportDebouncer.schedule();
     };
 
     const onStyleReady = async () => {
@@ -126,9 +129,12 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
       ensureAirportLayers(map);
       ensureRadarLayers(map);
       raiseAirportLabelLayers(map);
-      setGeoJsonData(map, AIRPORT_SOURCE, toAirportCollection(airportsRef.current));
+      setGeoJsonData(map, AIRPORT_SOURCE, toAirportCollection(airportsRef.current, useRadarStore.getState().locale));
       setAirportSelection(map, useRadarStore.getState().selectedAirport?.id ?? null);
-      publishViewport();
+      setUserLocationMarker(map, useRadarStore.getState().userLocation);
+      collapseMapAttribution(map);
+      applyMapDisplay(map, useRadarStore.getState().atcBoundaries);
+      publishViewportNow();
     };
 
     map.on("load", () => {
@@ -144,12 +150,42 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
         map.setStyle(OSM_FALLBACK_STYLE);
       }
     });
+    const releaseFollow = (event: { originalEvent?: unknown }) => {
+      releaseFollowOnUserGesture(event, followRef);
+    };
+    const releaseFollowFromWheel = (event: WheelEvent) => {
+      releaseFollowOnUserGesture({ originalEvent: event }, followRef);
+    };
+    map.on("dragstart", releaseFollow);
+    map.on("zoomstart", releaseFollow);
+    map.on("rotatestart", releaseFollow);
+    map.getCanvas().addEventListener("wheel", releaseFollowFromWheel, { passive: true });
+    map.on("movestart", () => {
+      viewportDebouncer.cancel();
+    });
     map.on("moveend", () => {
       if (!followRef.current) {
         publishViewport();
       }
     });
     bindAircraftSelection(map, AIRCRAFT_LAYER, selectAircraft);
+    bindMapBackgroundDismiss(
+      map,
+      [
+        AIRCRAFT_LAYER,
+        AIRCRAFT_LABEL_LAYER,
+        SELECTED_LAYER,
+        "city-airport-points",
+        "city-airport-labels",
+        "route-airport-points",
+        "route-airport-labels",
+      ],
+      () => {
+        if (useRadarStore.getState().detailsOpen) {
+          useRadarStore.getState().closeDetails();
+        }
+      },
+    );
     map.on("mouseenter", AIRCRAFT_LAYER, () => {
       map.getCanvas().style.cursor = "pointer";
     });
@@ -158,7 +194,8 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
     });
 
     return () => {
-      window.clearTimeout(viewportTimer);
+      viewportDebouncer.cancel();
+      map.getCanvas().removeEventListener("wheel", releaseFollowFromWheel);
       map.remove();
       mapRef.current = null;
     };
@@ -175,21 +212,12 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) {
-      return;
+    if (map?.getSource("user-location")) {
+      setUserLocationMarker(map, userLocation);
     }
-    const apply = () => {
-      applyMapLibreLocale(map, locale);
-      if (map.getStyle()?.layers?.length) {
-        tuneBasemapLabels(map, locale);
-      }
-    };
-    apply();
-    map.on("style.load", apply);
-    return () => {
-      map.off("style.load", apply);
-    };
-  }, [locale]);
+  }, [userLocation]);
+
+  useMapDisplay(mapRef);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -198,7 +226,12 @@ export function RadarMap({ aircraft, fetchedAt, route, track, airports }: RadarM
     }
     const selectedAircraft = aircraft.find((item) => item.hex === selectedHex);
     const aircraftPoint = selectedAircraft
-      ? { lat: selectedAircraft.lat, lon: selectedAircraft.lon }
+      ? {
+          lat: selectedAircraft.lat,
+          lon: selectedAircraft.lon,
+          timeMs: Date.now(),
+          speedKt: selectedAircraft.onGround ? 0 : selectedAircraft.groundSpeedKt,
+        }
       : null;
     const paths = selectedPathCollections(track, trailRef.current, aircraftPoint, route);
     setGeoJsonData(map, TRAIL_SOURCE, paths.flown);

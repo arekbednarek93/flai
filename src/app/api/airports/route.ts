@@ -1,6 +1,6 @@
 import { filterAirports, findAirportByCode, type AirportFilter } from "@/lib/airports";
 import { getAirportCatalog } from "@/lib/airports-service";
-import { clampRadiusNm } from "@/lib/geo";
+import { clampViewportRadiusNm } from "@/lib/geo";
 
 function parseNumber(value: string | null, fallback: number): number {
   if (value == null || value === "") {
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const lat = parseNumber(url.searchParams.get("lat"), 52.23);
   const lon = parseNumber(url.searchParams.get("lon"), 21.01);
-  const radiusNm = clampRadiusNm(parseNumber(url.searchParams.get("radius"), 80));
+  const radiusNm = clampViewportRadiusNm(parseNumber(url.searchParams.get("radius"), 80));
   const kind = parseKind(url.searchParams.get("kind"));
   const id = (url.searchParams.get("id") ?? "").trim().toUpperCase();
 

@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { routeFitPoints } from "./map-camera";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { isUserCameraGesture, releaseFollowOnUserGesture, routeFitPoints } from "./map-camera";
 import type { FlightRoute, RouteAirport } from "../types/flight";
+
+const setFollowSelected = vi.fn();
+
+vi.mock("../store/radar-store", () => ({
+  useRadarStore: {
+    getState: () => ({ setFollowSelected }),
+  },
+}));
 
 const ewr: RouteAirport = {
   icao: "KEWR",
@@ -46,5 +54,31 @@ describe("route camera fit", () => {
       }),
     ).toEqual([[20.9671, 52.1657]]);
     expect(routeFitPoints(null)).toEqual([]);
+  });
+
+  it("treats only gestures with a DOM event as user camera input", () => {
+    expect(isUserCameraGesture({ originalEvent: {} })).toBe(true);
+    expect(isUserCameraGesture({})).toBe(false);
+    expect(isUserCameraGesture(undefined)).toBe(false);
+  });
+});
+
+describe("follow camera release", () => {
+  beforeEach(() => {
+    setFollowSelected.mockReset();
+  });
+
+  it("unlocks follow when the user pans or zooms the map", () => {
+    const followRef = { current: true };
+    expect(releaseFollowOnUserGesture({ originalEvent: {} }, followRef)).toBe(true);
+    expect(followRef.current).toBe(false);
+    expect(setFollowSelected).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps follow locked for programmatic camera moves", () => {
+    const followRef = { current: true };
+    expect(releaseFollowOnUserGesture({}, followRef)).toBe(false);
+    expect(followRef.current).toBe(true);
+    expect(setFollowSelected).not.toHaveBeenCalled();
   });
 });

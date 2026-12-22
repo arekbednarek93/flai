@@ -1,5 +1,5 @@
-import { clampRadiusNm } from "@/lib/geo";
-import { getFlights } from "@/lib/flights-service";
+import { clampViewportRadiusNm } from "@/lib/geo";
+import { getViewportFlights } from "@/lib/flight-viewport-service";
 
 function parseNumber(value: string | null, fallback: number): number {
   if (value == null || value === "") {
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const lat = parseNumber(url.searchParams.get("lat"), 52.23);
   const lon = parseNumber(url.searchParams.get("lon"), 21.01);
-  const radiusNm = clampRadiusNm(parseNumber(url.searchParams.get("radius"), 80));
+  const radiusNm = clampViewportRadiusNm(parseNumber(url.searchParams.get("radius"), 80));
   const military = url.searchParams.get("military") === "1";
 
   if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const payload = await getFlights({ lat, lon, radiusNm, military });
+    const payload = await getViewportFlights({ lat, lon, radiusNm, military });
     return Response.json(payload, {
       headers: {
         "Cache-Control": "no-store",

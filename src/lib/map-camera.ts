@@ -1,7 +1,7 @@
 import { LngLatBounds, type Map as MapLibreMap } from "maplibre-gl";
 import { resolveAirportSelection } from "@/lib/airport-selection";
 import type { MapAirport } from "@/lib/airports";
-import { viewportRadiusNm } from "@/lib/geo";
+import { readMapViewport } from "@/lib/map-viewport";
 import { emphasizeRouteLayers } from "@/lib/map-route-layers";
 import { drawerTransitionMs } from "@/lib/drawer-transition";
 import { useRadarStore } from "@/store/radar-store";
@@ -61,6 +61,22 @@ export function bindAirportSelection(
   });
 }
 
+export function isUserCameraGesture(event: { originalEvent?: unknown } | undefined): boolean {
+  return Boolean(event?.originalEvent);
+}
+
+export function releaseFollowOnUserGesture(
+  event: { originalEvent?: unknown } | undefined,
+  followRef: { current: boolean },
+): boolean {
+  if (!followRef.current || !isUserCameraGesture(event)) {
+    return false;
+  }
+  followRef.current = false;
+  useRadarStore.getState().setFollowSelected(false);
+  return true;
+}
+
 export function followAircraftCamera(
   map: MapLibreMap,
   lat: number,
@@ -82,14 +98,23 @@ export function followAircraftCamera(
   if (timestamp - lastFollowViewportAt.current <= 5000) {
     return;
   }
-  const corner = map.getBounds().getNorthEast();
-  setViewport({
-    lat,
-    lon,
-    radiusNm: viewportRadiusNm(lat, lon, corner.lat, corner.lng),
-    zoom: map.getZoom(),
-  });
+  setViewport(readMapViewport(map));
   lastFollowViewportAt.current = timestamp;
+}
+
+export function bindMapBackgroundDismiss(
+  map: MapLibreMap,
+  interactiveLayers: string[],
+  onDismiss: () => void,
+): void {
+  map.on("click", (event) => {
+    const hits = map.queryRenderedFeatures(event.point, {
+      layers: interactiveLayers.filter((layer) => Boolean(map.getLayer(layer))),
+    });
+    if (hits.length === 0) {
+      onDismiss();
+    }
+  });
 }
 
 export function bindAircraftSelection(
@@ -165,6 +190,7 @@ export function bindMapCameraEvents(getMap: () => MapLibreMap | null): () => voi
     if (!map || !detail || !Number.isFinite(detail.lat) || !Number.isFinite(detail.lon)) {
       return;
     }
+    useRadarStore.getState().setFollowSelected(false);
     map.easeTo({
       center: [detail.lon, detail.lat],
       zoom: Math.max(map.getZoom(), 8),

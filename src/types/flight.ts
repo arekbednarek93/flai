@@ -12,7 +12,7 @@ export type DataSourceId = "adsb.lol" | "adsb.fi" | "opensky";
 
 export type UnitSystem = "aviation" | "metric";
 
-export type TrafficKind = "all" | "military" | "helicopter";
+export type TrafficKind = "all" | "military" | "helicopter" | "cargo";
 export type TrafficLayer = "airborne" | "ground" | "emergency";
 
 export interface Aircraft {
@@ -36,6 +36,7 @@ export interface Aircraft {
   seenSec: number | null;
   seenPosSec: number | null;
   military: boolean;
+  cargo: boolean;
   icon: AircraftIconKind;
   emergency: boolean;
   indicatedAirspeedKt?: number | null;
@@ -118,6 +119,8 @@ export interface AircraftDetailsResponse {
 export interface TrackPoint {
   lat: number;
   lon: number;
+  timeMs?: number | null;
+  speedKt?: number | null;
 }
 
 export interface TrackResponse {

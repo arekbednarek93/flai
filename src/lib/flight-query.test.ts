@@ -28,4 +28,8 @@ describe("flight query", () => {
     expect(looksLikeRegistration("LO5ED")).toBe(false);
     expect(flightSharePath("LO5ED")).toBe("/?flight=LO5ED");
   });
+
+  it("does not invent an ICAO candidate without an airline code", () => {
+    expect(flightLookupCandidates("LO5ED", null)).toEqual(["LO5ED"]);
+  });
 });

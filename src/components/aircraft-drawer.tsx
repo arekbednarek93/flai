@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { AircraftTechnicalSection } from "@/components/aircraft-technical-section";
 import { AircraftTelemetrySection } from "@/components/aircraft-telemetry-section";
 import { FlightRouteCard } from "@/components/flight-route-card";
+import { SpeedProfile } from "@/components/speed-profile";
 import { FlightShareActions } from "@/components/flight-share-actions";
 import { useI18n } from "@/hooks/use-i18n";
 import { useAircraftDetails } from "@/hooks/use-aircraft-details";
@@ -16,16 +17,18 @@ import { readFlightSearchParam } from "@/lib/my-flight";
 import { withCurrentLeg } from "@/lib/route";
 import { useDrawerPresence } from "@/hooks/use-drawer-presence";
 import { useRadarStore } from "@/store/radar-store";
-import type { Aircraft } from "@/types/flight";
+import type { Aircraft, TrackPoint } from "@/types/flight";
 
 interface AircraftDrawerProps {
   aircraft: Aircraft | null;
   open: boolean;
+  track: TrackPoint[];
 }
 
-export function AircraftDrawer({ aircraft, open }: AircraftDrawerProps) {
+export function AircraftDrawer({ aircraft, open, track }: AircraftDrawerProps) {
   const { locale, t } = useI18n();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const visibleAircraft = aircraft;
   const { present, closing } = useDrawerPresence(open && Boolean(visibleAircraft));
   const units = useRadarStore((state) => state.units);
@@ -55,8 +58,22 @@ export function AircraftDrawer({ aircraft, open }: AircraftDrawerProps) {
         closeDetails();
       }
     };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node) || panelRef.current?.contains(target)) {
+        return;
+      }
+      if (target instanceof Element && target.closest("#radar-map, .sp-route-peek")) {
+        return;
+      }
+      closeDetails();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [open, visibleAircraft, closeDetails]);
 
   if (!present || !visibleAircraft) {
@@ -93,7 +110,8 @@ export function AircraftDrawer({ aircraft, open }: AircraftDrawerProps) {
 
   return (
     <aside
-      className="sp-panel sp-drawer sp-scroll absolute inset-x-0 bottom-[calc(4.7rem+var(--sp-safe-bottom))] z-30 max-h-[min(58dvh,calc(100dvh-11rem))] overflow-y-auto rounded-t-[1.4rem] p-4 lg:top-4 lg:right-4 lg:bottom-14 lg:left-auto lg:max-h-none lg:w-[380px] lg:rounded-[1.4rem]"
+      ref={panelRef}
+      className="sp-panel sp-drawer sp-scroll absolute inset-x-0 bottom-[calc(0.75rem+var(--sp-safe-bottom))] z-30 max-h-[min(62dvh,calc(100dvh-8rem))] overflow-y-auto rounded-t-[1.4rem] p-4 lg:top-4 lg:right-4 lg:bottom-4 lg:left-auto lg:max-h-none lg:w-[380px] lg:rounded-[1.4rem]"
       aria-labelledby="aircraft-title"
       data-closing={closing ? "true" : "false"}
     >
@@ -157,6 +175,7 @@ export function AircraftDrawer({ aircraft, open }: AircraftDrawerProps) {
         loading={routeQuery.isFetching || detailsQuery.isFetching}
         units={units}
       />
+      <SpeedProfile track={track} units={units} />
       <FlightShareActions
         flightQuery={
           readFlightSearchParam() ?? route?.callsignIata ?? visibleAircraft.callsign

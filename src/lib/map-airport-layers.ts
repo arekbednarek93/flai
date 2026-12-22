@@ -27,7 +27,14 @@ export function setAirportSelection(map: MapLibreMap, selectedId: string | null)
     "case",
     ["==", ["get", "id"], selected],
     9,
-    ["case", ["==", ["get", "size"], "large"], 6, 4.5],
+    [
+      "case",
+      ["==", ["get", "size"], "large"],
+      6,
+      ["==", ["get", "size"], "small"],
+      3.2,
+      4.5,
+    ],
   ]);
   map.setPaintProperty(AIRPORT_LAYER, "circle-stroke-width", [
     "case",
@@ -54,7 +61,14 @@ export function ensureAirportLayers(map: MapLibreMap): void {
       type: "circle",
       source: AIRPORT_SOURCE,
       paint: {
-        "circle-radius": ["case", ["==", ["get", "size"], "large"], 6, 4.5],
+        "circle-radius": [
+          "case",
+          ["==", ["get", "size"], "large"],
+          6,
+          ["==", ["get", "size"], "small"],
+          3.2,
+          4.5,
+        ],
         "circle-color": [
           "case",
           ["==", ["get", "kind"], "military"],
@@ -63,7 +77,7 @@ export function ensureAirportLayers(map: MapLibreMap): void {
         ],
         "circle-stroke-width": 1.6,
         "circle-stroke-color": "#020617",
-        "circle-opacity": 0.95,
+        "circle-opacity": ["case", ["==", ["get", "size"], "small"], 0.72, 0.95],
       },
     });
   }

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { DEFAULT_LOCALE, t } from "@/lib/i18n";
 import "./globals.css";
+import "./map-chrome.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

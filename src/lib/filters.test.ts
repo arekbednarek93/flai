@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterAircraft, searchAircraft } from "./filters";
+import { activeFilterCount, filterAircraft, searchAircraft } from "./filters";
 import type { Aircraft, FlightFilters } from "../types/flight";
 
 const sample: Aircraft[] = [
@@ -24,6 +24,7 @@ const sample: Aircraft[] = [
     seenSec: 0.2,
     seenPosSec: 0.2,
     military: false,
+    cargo: false,
     icon: "jet",
     emergency: false,
   },
@@ -48,8 +49,34 @@ const sample: Aircraft[] = [
     seenSec: 1,
     seenPosSec: 1,
     military: true,
+    cargo: false,
     icon: "helicopter",
     emergency: true,
+  },
+  {
+    hex: "3c675a",
+    callsign: "UPS214",
+    registration: "N570UP",
+    typeCode: "B744",
+    description: "BOEING 747-400",
+    operator: "United Parcel Service",
+    lat: 52.3,
+    lon: 20.8,
+    altBaroFt: 28000,
+    altGeomFt: 28100,
+    onGround: false,
+    groundSpeedKt: 430,
+    trackDeg: 270,
+    navHeadingDeg: 268,
+    verticalRateFpm: 0,
+    squawk: "2000",
+    category: "A5",
+    seenSec: 0.4,
+    seenPosSec: 0.4,
+    military: false,
+    cargo: true,
+    icon: "heavy",
+    emergency: false,
   },
 ];
 
@@ -72,10 +99,10 @@ describe("filters", () => {
   });
 
   it("hides ground and emergency traffic by default", () => {
-    expect(filterAircraft(sample, defaults).map((item) => item.hex)).toEqual(["48af01"]);
+    expect(filterAircraft(sample, defaults).map((item) => item.hex)).toEqual(["48af01", "3c675a"]);
   });
 
-  it("filters military, helicopters, ground, and emergencies as independent layers", () => {
+  it("filters military, helicopters, cargo, ground, and emergencies as independent layers", () => {
     const military = filterAircraft(sample, {
       ...defaults,
       kind: "military",
@@ -87,6 +114,10 @@ describe("filters", () => {
       kind: "helicopter",
       showGround: true,
       showEmergency: true,
+    });
+    const cargo = filterAircraft(sample, {
+      ...defaults,
+      kind: "cargo",
     });
     const emergency = filterAircraft(sample, {
       ...defaults,
@@ -102,6 +133,7 @@ describe("filters", () => {
 
     expect(military.map((item) => item.hex)).toEqual(["ae266c"]);
     expect(helicopters.map((item) => item.hex)).toEqual(["ae266c"]);
+    expect(cargo.map((item) => item.hex)).toEqual(["3c675a"]);
     expect(emergency.map((item) => item.hex)).toEqual(["ae266c"]);
     expect(ground.map((item) => item.hex)).toEqual(["ae266c"]);
   });
@@ -121,5 +153,10 @@ describe("filters", () => {
     });
     expect(highOnly).toEqual([]);
     expect(withGround.map((item) => item.hex)).toEqual(["ae266c"]);
+  });
+
+  it("counts only filters that differ from the default map view", () => {
+    expect(activeFilterCount(defaults)).toBe(0);
+    expect(activeFilterCount({ ...defaults, showGround: true, kind: "military" })).toBe(2);
   });
 });

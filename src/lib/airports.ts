@@ -1,4 +1,6 @@
+import { localizeAirportCity } from "@/lib/airport-i18n";
 import { haversineNm } from "@/lib/geo";
+import type { Locale } from "@/lib/i18n";
 
 export type AirportKind = "civilian" | "military";
 export type AirportSize = "large" | "medium" | "small";
@@ -155,9 +157,6 @@ export function parseOurAirportsCsv(text: string): MapAirport[] {
       (row[index.scheduled_service] ?? "").toLowerCase() === "yes",
       iata,
     );
-    if (kind === "civilian" && size === "small") {
-      continue;
-    }
 
     const icao = (row[index.icao_code] || row[index.gps_code] || row[index.ident] || "")
       .trim()
@@ -208,17 +207,15 @@ export function filterAirports(
 }
 
 export function visibleAirports(airports: MapAirport[], zoom: number): MapAirport[] {
-  if (zoom >= 9) {
+  if (zoom >= 6.8) {
     return airports;
-  }
-  if (zoom >= 7.2) {
-    return airports.filter((airport) => airport.size !== "small");
   }
   return airports.filter((airport) => airport.size === "large" || airport.kind === "military");
 }
 
 export function toAirportCollection(
   airports: MapAirport[],
+  locale: Locale = "pl",
 ): GeoJSON.FeatureCollection<GeoJSON.Point> {
   return {
     type: "FeatureCollection",
@@ -232,7 +229,7 @@ export function toAirportCollection(
         id: airport.id,
         icao: airport.icao,
         code: airport.iata ?? airport.icao,
-        city: airport.city ?? "",
+        city: localizeAirportCity(airport.city, locale) ?? "",
         kind: airport.kind,
         size: airport.size,
       },

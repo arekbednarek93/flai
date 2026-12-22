@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   altitudeBandLabel,
+  altitudeBandShortLabel,
   formatAltitude,
   formatDistanceNm,
   formatInteger,
@@ -37,6 +38,9 @@ describe("units", () => {
     expect(unitSystemLabel("metric", "en")).toBe("m AMSL / km/h / km");
     expect(altitudeBandLabel("low", "metric", "en")).toBe("< 3,048 m");
     expect(altitudeBandLabel("ground", "aviation", "pl")).toBe("Na ziemi");
+    expect(altitudeBandShortLabel("low", "aviation", "pl")).toBe("<10k");
+    expect(altitudeBandShortLabel("cruise", "metric", "en")).toBe("3–9 km");
+    expect(altitudeBandShortLabel("ground", "aviation", "pl")).toBe("Ziemia");
     expect(nextUnitSystem("aviation")).toBe("metric");
     expect(nextUnitSystem("metric")).toBe("aviation");
   });

@@ -20,7 +20,19 @@ describe("preferences", () => {
       locale: "pl",
       units: "aviation",
       airportFilter: "civilian",
+      skyFactsEnabled: true,
+      atcBoundaries: false,
     });
+  });
+
+  it("keeps ATC boundaries from valid settings", () => {
+    expect(sanitizePreferences({ atcBoundaries: true }).atcBoundaries).toBe(true);
+    expect(sanitizePreferences({}).atcBoundaries).toBe(false);
+  });
+
+  it("keeps sky facts disabled only when the user turned them off", () => {
+    expect(sanitizePreferences({ skyFactsEnabled: false }).skyFactsEnabled).toBe(false);
+    expect(sanitizePreferences({}).skyFactsEnabled).toBe(true);
   });
 
   it("migrates the old all-airports default to civilian only", () => {

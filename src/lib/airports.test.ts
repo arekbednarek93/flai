@@ -28,15 +28,16 @@ describe("airports", () => {
     ).toBe("civilian");
 
     const airports = parseOurAirportsCsv(CSV);
-    expect(airports.map((airport) => airport.icao)).toEqual(["EPWA", "EPKS", "EPDA"]);
+    expect(airports.map((airport) => airport.icao)).toEqual(["EPWA", "EPKS", "EPBC", "EPDA"]);
     expect(airports.find((airport) => airport.icao === "EPWA")?.kind).toBe("civilian");
     expect(airports.find((airport) => airport.icao === "EPKS")?.kind).toBe("military");
+    expect(airports.find((airport) => airport.icao === "EPBC")?.size).toBe("small");
   });
 
   it("filters by radius and kind, then hides small fields when zoomed out", () => {
     const airports = parseOurAirportsCsv(CSV);
     const nearby = filterAirports(airports, 52.23, 21.01, 280, "all");
-    expect(nearby.map((airport) => airport.icao).sort()).toEqual(["EPDA", "EPKS", "EPWA"]);
+    expect(nearby.map((airport) => airport.icao).sort()).toEqual(["EPBC", "EPDA", "EPKS", "EPWA"]);
     expect(filterAirports(airports, 52.23, 21.01, 280, "military").map((airport) => airport.icao).sort()).toEqual([
       "EPDA",
       "EPKS",
@@ -44,10 +45,16 @@ describe("airports", () => {
     expect(visibleAirports(nearby, 5).every((airport) => airport.size === "large" || airport.kind === "military")).toBe(
       true,
     );
-    expect(visibleAirports(nearby, 7.5).some((airport) => airport.size === "small")).toBe(false);
+    expect(visibleAirports(nearby, 7.5).some((airport) => airport.icao === "EPBC")).toBe(true);
     expect(visibleAirports(nearby, 9.2).some((airport) => airport.icao === "EPDA")).toBe(true);
-    expect(toAirportCollection(nearby).features[0]?.properties?.code).toBeTruthy();
-    expect(toAirportCollection(nearby).features[0]?.properties?.icao).toBeTruthy();
+    expect(visibleAirports(nearby, 9.2).some((airport) => airport.icao === "EPBC")).toBe(true);
+    expect(filterAirports(airports, 52.23, 21.01, 280, "civilian").map((airport) => airport.icao).sort()).toEqual([
+      "EPBC",
+      "EPWA",
+    ]);
+    expect(toAirportCollection(nearby).features.map((feature) => feature.properties?.code)).toEqual(
+      expect.arrayContaining(["WAW", "EPKS"]),
+    );
   });
 
   it("finds airports by ICAO or IATA and rejects unsafe links", () => {

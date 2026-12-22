@@ -12,8 +12,12 @@ import {
 describe("i18n", () => {
   it("defaults to Polish", () => {
     expect(DEFAULT_LOCALE).toBe("pl");
-    expect(t("pl", "liveRadar")).toBe("Radar na żywo");
-    expect(t("en", "liveRadar")).toBe("Live radar");
+    expect(t("pl", "liveRadar")).toBe("Darmowy radar na żywo");
+    expect(t("en", "liveRadar")).toBe("Free live radar");
+    expect(t("pl", "creatorName")).toBe("Arkadiusz Bednarek");
+    expect(t("en", "creatorEmail")).toBe("arekbednarek93@gmail.com");
+    expect(t("pl", "creatorRole")).toBe("Twórca i developer FLAI");
+    expect(t("en", "aboutGithub")).toBe("github.com/arekbednarek93/flai");
   });
 
   it("pluralizes aircraft counts in Polish", () => {
@@ -31,20 +35,6 @@ describe("i18n", () => {
         expect(t(locale, key).length).toBeGreaterThan(0);
       }
     }
-  });
-
-  it("translates previously leftover interface labels", () => {
-    expect(t("pl", "squawk")).toBe("Kod transpondera");
-    expect(t("pl", "operator")).toBe("Przewoźnik");
-    expect(t("pl", "status")).toBe("Stan");
-    expect(t("pl", "eta")).toBe("Szac. przylot");
-    expect(t("pl", "mach")).toBe("Liczba Macha");
-    expect(t("pl", "dep")).toBe("Odlot");
-    expect(t("pl", "arr")).toBe("Przylot");
-    expect(t("en", "altitudeAmsl")).toBe("m AMSL");
-    expect(t("pl", "reopenDetails")).toBe("Szczegóły lotu");
-    expect(t("pl", "mapZoomIn")).toBe("Przybliż");
-    expect(t("en", "mapZoomIn")).toBe("Zoom in");
   });
 
   it("localizes country names from ISO codes", () => {

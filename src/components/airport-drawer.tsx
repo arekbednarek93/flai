@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { UnitValue } from "@/components/unit-value";
 import { useDrawerPresence } from "@/hooks/use-drawer-presence";
 import { useI18n } from "@/hooks/use-i18n";
+import { localizeAirportCity, localizeAirportName } from "@/lib/airport-i18n";
 import type { MapAirport } from "@/lib/airports";
 import { haversineNm } from "@/lib/geo";
 import { formatCountryName } from "@/lib/i18n";
@@ -59,7 +60,7 @@ export function AirportDrawer({ airport, open }: AirportDrawerProps) {
 
   return (
     <aside
-      className="sp-panel sp-drawer sp-scroll absolute inset-x-0 bottom-[calc(4.7rem+var(--sp-safe-bottom))] z-30 max-h-[min(58dvh,calc(100dvh-11rem))] overflow-y-auto rounded-t-[1.4rem] p-4 lg:top-4 lg:right-4 lg:bottom-14 lg:left-auto lg:max-h-none lg:w-[380px] lg:rounded-[1.4rem]"
+      className="sp-panel sp-drawer sp-scroll absolute inset-x-0 bottom-[calc(0.75rem+var(--sp-safe-bottom))] z-30 max-h-[min(62dvh,calc(100dvh-8rem))] overflow-y-auto rounded-t-[1.4rem] p-4 lg:top-4 lg:right-4 lg:bottom-4 lg:left-auto lg:max-h-none lg:w-[380px] lg:rounded-[1.4rem]"
       aria-labelledby="airport-title"
       data-closing={closing ? "true" : "false"}
     >
@@ -67,11 +68,13 @@ export function AirportDrawer({ airport, open }: AirportDrawerProps) {
         <div>
           <p className="sp-kicker">{t("selectedAirport")}</p>
           <h2 id="airport-title" className="mt-1 text-2xl font-semibold tracking-wide text-white">
-            {visibleAirport.name}
+            {localizeAirportName(visibleAirport.name, locale, visibleAirport.icao)}
           </h2>
           <p className="mt-1 text-sm text-slate-300">
             {codes}
-            {visibleAirport.city ? ` · ${visibleAirport.city}` : ""}
+            {visibleAirport.city
+              ? ` · ${localizeAirportCity(visibleAirport.city, locale)}`
+              : ""}
           </p>
         </div>
         <button

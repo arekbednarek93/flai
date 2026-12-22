@@ -24,7 +24,7 @@ async function fetchAirports(
   return payload.airports ?? [];
 }
 
-export function useAirports(viewport: MapViewport, kind: AirportFilter) {
+export function useAirports(viewport: MapViewport, kind: AirportFilter, enabled: boolean) {
   const queryViewport = quantizeViewport(viewport);
 
   return useQuery({
@@ -36,7 +36,7 @@ export function useAirports(viewport: MapViewport, kind: AirportFilter) {
       kind,
     ],
     queryFn: ({ signal }) => fetchAirports(queryViewport, kind, signal),
-    enabled: kind !== "off",
+    enabled: enabled && kind !== "off",
     staleTime: 60 * 60 * 1000,
     placeholderData: (previous) => previous,
     retry: 1,

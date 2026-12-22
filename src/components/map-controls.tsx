@@ -1,9 +1,10 @@
 "use client";
 
-import { Locate } from "lucide-react";
-import { airportFilterFromToggles, airportToggles } from "@/lib/airports";
+import { LocateFixed } from "lucide-react";
+import { useState } from "react";
 import { usePanelPresence } from "@/hooks/use-drawer-presence";
 import { useI18n } from "@/hooks/use-i18n";
+import { isLocationDenied, requestCurrentLocation } from "@/lib/geolocation";
 import { useRadarStore } from "@/store/radar-store";
 
 interface MapControlsProps {
@@ -12,79 +13,45 @@ interface MapControlsProps {
 
 export function MapControls({ onCenter }: MapControlsProps) {
   const { t } = useI18n();
-  const airportFilter = useRadarStore((state) => state.airportFilter);
   const panelOpen = usePanelPresence();
-  const setAirportFilter = useRadarStore((state) => state.setAirportFilter);
-  const toggles = airportToggles(airportFilter);
   const setUserLocation = useRadarStore((state) => state.setUserLocation);
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState<"locationDenied" | "locationUnavailable" | null>(null);
 
   const locate = () => {
-    if (!navigator.geolocation) {
-      return;
-    }
-    navigator.geolocation.getCurrentPosition((position) => {
-      const next = {
-        lat: position.coords.latitude,
-        lon: position.coords.longitude,
-      };
-      setUserLocation(next);
-      onCenter(next.lat, next.lon);
-    });
+    setLocating(true);
+    setError(null);
+    void requestCurrentLocation()
+      .then((next) => {
+        setUserLocation(next);
+        onCenter(next.lat, next.lon);
+      })
+      .catch((cause: unknown) => {
+        setError(isLocationDenied(cause) ? "locationDenied" : "locationUnavailable");
+      })
+      .finally(() => {
+        setLocating(false);
+      });
   };
 
   return (
     <div
-      className={`sp-map-controls absolute bottom-[calc(8.3rem+var(--sp-safe-bottom))] left-[max(0.5rem,var(--sp-safe-left))] z-10 flex max-w-[calc(100%-4.5rem)] flex-col gap-2 lg:bottom-32 lg:left-3 lg:max-w-none ${
+      className={`sp-map-controls absolute bottom-[calc(3.8rem+var(--sp-safe-bottom))] left-[max(0.5rem,var(--sp-safe-left))] z-10 flex max-w-[min(16rem,calc(100%-4.5rem))] flex-col items-start gap-2 lg:bottom-16 lg:left-3 ${
         panelOpen ? "max-lg:pointer-events-none max-lg:translate-y-2 max-lg:opacity-0" : "max-lg:opacity-100"
       }`}
     >
       <button
         type="button"
-        className="sp-icon-btn sp-panel self-start"
-        aria-label={t("centerOnLocation")}
+        className="sp-locate-btn"
+        aria-label={locating ? t("locating") : t("centerOnLocation")}
+        disabled={locating}
         onClick={locate}
       >
-        <Locate aria-hidden="true" size={18} />
+        <LocateFixed aria-hidden="true" size={22} className={locating ? "animate-pulse" : ""} />
       </button>
-      <div className="sp-panel rounded-2xl p-2 text-white">
-        <p className="mb-2 hidden text-[10px] tracking-[0.16em] text-slate-400 uppercase lg:block">
-          {t("airports")}
-        </p>
-        <div
-          className="sp-scroll flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
-          role="group"
-          aria-label={t("airports")}
-        >
-          <button
-            type="button"
-            aria-pressed={toggles.civilian}
-            className="sp-chip shrink-0 rounded-xl text-left lg:w-full"
-            onClick={() =>
-              setAirportFilter(airportFilterFromToggles(!toggles.civilian, toggles.military))
-            }
-          >
-            {t("airportsCivilian")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={toggles.military}
-            className="sp-chip shrink-0 rounded-xl text-left lg:w-full"
-            onClick={() =>
-              setAirportFilter(airportFilterFromToggles(toggles.civilian, !toggles.military))
-            }
-          >
-            {t("airportsMilitary")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={airportFilter === "off"}
-            className="sp-chip shrink-0 rounded-xl text-left lg:w-full"
-            onClick={() => setAirportFilter(airportFilter === "off" ? "civilian" : "off")}
-          >
-            {t("airportsOff")}
-          </button>
-        </div>
-      </div>
+      {error ? (
+        <p className="sp-panel sp-locate-error rounded-xl px-2 py-1 text-[11px] text-rose-200">{t(error)}</p>
+      ) : null}
     </div>
   );
 }

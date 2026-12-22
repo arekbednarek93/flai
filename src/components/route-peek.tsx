@@ -15,7 +15,7 @@ export function RoutePeek({ callsign, route, onOpen }: RoutePeekProps) {
   const destination = route.destination.iata ?? route.destination.icao;
 
   return (
-    <div className="sp-route-peek pointer-events-none absolute inset-x-0 bottom-[calc(11.8rem+var(--sp-safe-bottom))] z-20 flex justify-center px-3 lg:bottom-36">
+    <div className="sp-route-peek pointer-events-none absolute inset-x-0 bottom-[calc(8.15rem+var(--sp-safe-bottom))] z-20 flex justify-center px-3 lg:bottom-16">
       <button
         type="button"
         className="sp-panel pointer-events-auto flex max-w-full items-center gap-3 rounded-full px-3 py-2 text-left"

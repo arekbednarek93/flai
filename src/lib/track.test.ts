@@ -11,8 +11,8 @@ describe("track", () => {
       [3, 52.07, 20.96, 900, 214, false],
     ]);
     expect(points).toEqual([
-      { lat: 52.16, lon: 20.97 },
-      { lat: 52.07, lon: 20.96 },
+      { lat: 52.16, lon: 20.97, timeMs: 1000, speedKt: null },
+      { lat: 52.07, lon: 20.96, timeMs: 3000, speedKt: null },
     ]);
   });
 
@@ -26,8 +26,8 @@ describe("track", () => {
       { lat: 51.54, lon: 17.52 },
       { lat: 52.1657, lon: 20.9671 },
     );
-    expect(flown[0]).toEqual({ lat: 52.16, lon: 20.97 });
-    expect(flown.at(-1)).toEqual({ lat: 51.54, lon: 17.52 });
+    expect(flown[0]).toMatchObject({ lat: 52.16, lon: 20.97 });
+    expect(flown.at(-1)).toMatchObject({ lat: 51.54, lon: 17.52 });
 
     const route: FlightRoute = {
       callsign: "LOT7NA",

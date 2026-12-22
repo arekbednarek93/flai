@@ -92,6 +92,24 @@ export function altitudeBandLabel(
   return `> ${formatInteger(30000, locale)} ft`;
 }
 
+export function altitudeBandShortLabel(
+  band: "ground" | "low" | "cruise" | "high",
+  units: UnitSystem,
+  locale: Locale = "pl",
+): string {
+  if (band === "ground") {
+    return t(locale, "groundShort");
+  }
+  if (units === "metric") {
+    if (band === "low") return "<3 km";
+    if (band === "cruise") return "3–9 km";
+    return ">9 km";
+  }
+  if (band === "low") return "<10k";
+  if (band === "cruise") return "10–30k";
+  return ">30k";
+}
+
 export function formatTrack(track: number | null): string {
   if (track == null) {
     return "—";

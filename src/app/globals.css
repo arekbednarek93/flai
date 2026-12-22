@@ -1,5 +1,9 @@
 @import "tailwindcss";
+@import "./chrome.css";
 @import "./effects.css";
+@import "./effects-interact.css";
+@import "./intro.css";
+@import "./intro-motion.css";
 
 :root {
   --background: #030712;
@@ -14,6 +18,10 @@
   --sp-text: #f8fafc;
   --sp-danger: #f87171;
   --sp-shadow: 0 18px 50px rgba(2, 6, 23, 0.45);
+  --sp-safe-top: env(safe-area-inset-top, 0px);
+  --sp-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --sp-safe-left: env(safe-area-inset-left, 0px);
+  --sp-safe-right: env(safe-area-inset-right, 0px);
 }
 
 @theme inline {
@@ -32,13 +40,6 @@ body {
   overflow-wrap: break-word;
 }
 
-:root {
-  --sp-safe-top: env(safe-area-inset-top, 0px);
-  --sp-safe-bottom: env(safe-area-inset-bottom, 0px);
-  --sp-safe-left: env(safe-area-inset-left, 0px);
-  --sp-safe-right: env(safe-area-inset-right, 0px);
-}
-
 body {
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   accent-color: var(--sp-accent-strong);
@@ -47,251 +48,6 @@ body {
 :where(a, button, input, summary):focus-visible {
   outline: 2px solid var(--sp-accent);
   outline-offset: 2px;
-}
-
-.sp-panel {
-  border: 1px solid var(--sp-border);
-  background:
-    linear-gradient(180deg, rgba(14, 28, 48, 0.55), rgba(4, 9, 20, 0.2)),
-    var(--sp-panel);
-  box-shadow: var(--sp-shadow);
-  backdrop-filter: blur(18px);
-}
-
-.sp-kicker {
-  font-size: 0.68rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--sp-accent);
-}
-
-.sp-brand-mark {
-  filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.28));
-}
-
-.sp-brand-name {
-  margin-top: 0.2rem;
-  font-size: clamp(1.45rem, 4.2vw, 1.9rem);
-  font-weight: 700;
-  letter-spacing: 0.28em;
-  line-height: 1;
-  color: #f8fafc;
-  text-shadow: 0 0 12px rgba(103, 232, 249, 0.22);
-  text-transform: uppercase;
-}
-
-.sp-section {
-  border: 1px solid var(--sp-border);
-  border-radius: 1rem;
-  background: rgba(255, 255, 255, 0.03);
-  padding: 0.85rem;
-}
-
-.sp-input {
-  width: 100%;
-  border: 1px solid var(--sp-border);
-  border-radius: 0.9rem;
-  background: rgba(2, 8, 18, 0.88);
-  color: var(--sp-text);
-  padding: 0.65rem 0.85rem 0.65rem 2.35rem;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.sp-input:focus {
-  border-color: rgba(103, 232, 249, 0.55);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
-}
-
-.sp-input::placeholder {
-  color: #64748b;
-}
-
-.sp-icon-btn,
-.sp-btn,
-.sp-chip {
-  border: 1px solid transparent;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
-    transform 140ms ease;
-}
-
-.sp-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-color: var(--sp-border);
-  border-radius: 0.9rem;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--sp-text);
-  padding: 0.55rem;
-}
-
-.sp-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border-color: var(--sp-border);
-  border-radius: 0.9rem;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--sp-text);
-  padding: 0.55rem 0.8rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.sp-btn-primary {
-  border-color: transparent;
-  background: linear-gradient(180deg, #67e8f9, #22d3ee);
-  color: #082f49;
-}
-
-.sp-chip {
-  border-color: var(--sp-border);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #dbe7f3;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.sp-unit {
-  display: inline;
-  border: 0;
-  border-bottom: 1px dotted rgba(103, 232, 249, 0.55);
-  background: transparent;
-  color: inherit;
-  padding: 0;
-  font: inherit;
-  cursor: pointer;
-}
-
-.sp-unit:hover {
-  color: #a5f3fc;
-}
-
-.sp-chip[aria-pressed="true"],
-.sp-btn[aria-pressed="true"] {
-  border-color: transparent;
-  background: linear-gradient(180deg, #67e8f9, #22d3ee);
-  color: #082f49;
-}
-
-.sp-icon-btn:hover,
-.sp-btn:hover,
-.sp-chip:hover {
-  border-color: var(--sp-border-strong);
-  background: rgba(103, 232, 249, 0.1);
-}
-
-.sp-chip[aria-pressed="true"]:hover,
-.sp-btn-primary:hover,
-.sp-btn[aria-pressed="true"]:hover {
-  background: linear-gradient(180deg, #a5f3fc, #67e8f9);
-}
-
-.sp-metric dt {
-  color: var(--sp-muted);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-}
-
-.sp-metric dd {
-  margin-top: 0.15rem;
-  color: var(--sp-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.sp-range {
-  width: 100%;
-  accent-color: var(--sp-accent-strong);
-}
-
-.sp-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(103, 232, 249, 0.45) transparent;
-}
-
-.sp-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.sp-live::before {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  background: #34d399;
-  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16);
-}
-
-.sp-live[data-paused="true"]::before {
-  background: #fbbf24;
-  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.16);
-}
-
-.sp-live[data-error="true"]::before {
-  background: #f87171;
-  box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.16);
-}
-
-.maplibregl-ctrl-bottom-right {
-  right: max(0.85rem, var(--sp-safe-right)) !important;
-  bottom: calc(3.6rem + var(--sp-safe-bottom)) !important;
-}
-
-.maplibregl-ctrl-group {
-  overflow: hidden;
-  border: 1px solid var(--sp-border) !important;
-  border-radius: 0.9rem !important;
-  background: var(--sp-panel) !important;
-  box-shadow: var(--sp-shadow) !important;
-}
-
-.maplibregl-ctrl-group button {
-  background: transparent !important;
-}
-
-.maplibregl-ctrl-group button + button {
-  border-top: 1px solid var(--sp-border) !important;
-}
-
-@media (max-width: 1023px) {
-  .maplibregl-ctrl-bottom-right {
-    right: max(0.6rem, var(--sp-safe-right)) !important;
-    bottom: calc(7.8rem + var(--sp-safe-bottom)) !important;
-  }
-}
-
-@media (pointer: coarse) {
-  .sp-icon-btn,
-  .sp-btn,
-  .sp-chip,
-  .sp-input {
-    min-height: 44px;
-  }
-
-  .sp-icon-btn {
-    min-width: 44px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sp-icon-btn,
-  .sp-btn,
-  .sp-chip,
-  .sp-input,
-  .sp-result {
-    transition: none;
-  }
 }
 
 .sr-only {
@@ -314,11 +70,4 @@ body {
   overflow: visible;
   clip: auto;
   white-space: normal;
-}
-
-.sp-chip-alert[aria-pressed="true"],
-.sp-chip-alert[aria-pressed="true"]:hover {
-  border-color: transparent;
-  background: linear-gradient(180deg, #fca5a5, #ef4444);
-  color: #450a0a;
 }

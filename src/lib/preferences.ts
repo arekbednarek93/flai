@@ -32,11 +32,15 @@ export function sanitizePreferences(value: unknown): {
   locale: Locale;
   units: UnitSystem;
   airportFilter: AirportFilter;
+  skyFactsEnabled: boolean;
+  atcBoundaries: boolean;
 } {
   const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   return {
     locale: LOCALES.has(raw.locale as Locale) ? (raw.locale as Locale) : DEFAULT_LOCALE,
     units: UNITS.has(raw.units as UnitSystem) ? (raw.units as UnitSystem) : "aviation",
     airportFilter: migrateAirportFilter(raw),
+    skyFactsEnabled: raw.skyFactsEnabled !== false,
+    atcBoundaries: raw.atcBoundaries === true,
   };
 }

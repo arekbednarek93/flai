@@ -26,7 +26,7 @@ interface RadarMapLiveOptions {
   lastFollowViewportAt: { current: number };
   routeRef: { current: FlightRoute | null };
   trackRef: { current: TrackPoint[] };
-  trailRef: { current: Array<{ lat: number; lon: number }> };
+  trailRef: { current: TrackPoint[] };
   setViewport: (viewport: MapViewport) => void;
 }
 
@@ -53,7 +53,12 @@ export function startRadarMapLiveLoop(options: RadarMapLiveOptions): () => void 
 
       const selectedAircraft = rendered.find((item) => item.hex === selected);
       const aircraftPoint = selectedAircraft
-        ? { lat: selectedAircraft.renderLat, lon: selectedAircraft.renderLon }
+        ? {
+            lat: selectedAircraft.renderLat,
+            lon: selectedAircraft.renderLon,
+            timeMs: Date.now(),
+            speedKt: selectedAircraft.onGround ? 0 : selectedAircraft.groundSpeedKt,
+          }
         : null;
       const paths = selectedPathCollections(
         options.trackRef.current,
@@ -72,7 +77,12 @@ export function startRadarMapLiveLoop(options: RadarMapLiveOptions): () => void 
         ) {
           options.trailRef.current = [
             ...options.trailRef.current,
-            { lat: selectedAircraft.renderLat, lon: selectedAircraft.renderLon },
+            {
+              lat: selectedAircraft.renderLat,
+              lon: selectedAircraft.renderLon,
+              timeMs: Date.now(),
+              speedKt: selectedAircraft.onGround ? 0 : selectedAircraft.groundSpeedKt,
+            },
           ].slice(-240);
         }
         if (options.followRef.current) {

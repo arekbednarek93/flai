@@ -42,7 +42,10 @@ interface RadarState {
   units: UnitSystem;
   locale: Locale;
   airportFilter: AirportFilter;
+  skyFactsEnabled: boolean;
+  atcBoundaries: boolean;
   viewport: MapViewport;
+  viewportReady: boolean;
   filters: FlightFilters;
   userLocation: { lat: number; lon: number } | null;
   selectAircraft: (hex: string | null) => void;
@@ -54,6 +57,8 @@ interface RadarState {
   setUnits: (units: UnitSystem) => void;
   setLocale: (locale: Locale) => void;
   setAirportFilter: (airportFilter: AirportFilter) => void;
+  setSkyFactsEnabled: (skyFactsEnabled: boolean) => void;
+  setAtcBoundaries: (atcBoundaries: boolean) => void;
   setViewport: (viewport: MapViewport) => void;
   setQuery: (query: string) => void;
   setTrafficKind: (kind: TrafficKind) => void;
@@ -74,7 +79,10 @@ export const useRadarStore = create<RadarState>()(
       units: "aviation",
       locale: DEFAULT_LOCALE,
       airportFilter: "civilian",
+      skyFactsEnabled: true,
+      atcBoundaries: false,
       viewport: DEFAULT_VIEWPORT,
+      viewportReady: false,
       filters: DEFAULT_FILTERS,
       userLocation: null,
       selectAircraft: (hex) =>
@@ -98,7 +106,9 @@ export const useRadarStore = create<RadarState>()(
       setUnits: (units) => set({ units }),
       setLocale: (locale) => set({ locale }),
       setAirportFilter: (airportFilter) => set({ airportFilter }),
-      setViewport: (viewport) => set({ viewport }),
+      setSkyFactsEnabled: (skyFactsEnabled) => set({ skyFactsEnabled }),
+      setAtcBoundaries: (atcBoundaries) => set({ atcBoundaries }),
+      setViewport: (viewport) => set({ viewport, viewportReady: true }),
       setQuery: (query) =>
         set((state) => ({ filters: { ...state.filters, query } })),
       setTrafficKind: (kind) =>
@@ -126,6 +136,8 @@ export const useRadarStore = create<RadarState>()(
         locale: state.locale,
         airportFilter: state.airportFilter,
         airportScopeVersion: AIRPORT_SCOPE_VERSION,
+        skyFactsEnabled: state.skyFactsEnabled,
+        atcBoundaries: state.atcBoundaries,
       }),
       merge: (persisted, current) => ({
         ...current,

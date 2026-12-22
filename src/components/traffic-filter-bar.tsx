@@ -5,10 +5,14 @@ import { layerEnabled } from "@/lib/filters";
 import { useRadarStore } from "@/store/radar-store";
 import type { TrafficKind, TrafficLayer } from "@/types/flight";
 
-const KIND_OPTIONS: Array<{ id: TrafficKind; key: "trafficKindAll" | "trafficMilitary" | "trafficHelicopter" }> = [
+const KIND_OPTIONS: Array<{
+  id: TrafficKind;
+  key: "trafficKindAll" | "trafficMilitary" | "trafficHelicopter" | "trafficCargo";
+}> = [
   { id: "all", key: "trafficKindAll" },
   { id: "military", key: "trafficMilitary" },
   { id: "helicopter", key: "trafficHelicopter" },
+  { id: "cargo", key: "trafficCargo" },
 ];
 
 const LAYER_OPTIONS: Array<{
@@ -30,7 +34,11 @@ export function TrafficFilterBar() {
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1.5">
         <p className="px-0.5 text-[10px] tracking-[0.16em] text-slate-400 uppercase">{t("trafficKind")}</p>
-        <div className="sp-scroll flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label={t("trafficKind")}>
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="group"
+          aria-label={t("trafficKind")}
+        >
           {KIND_OPTIONS.map((option) => (
             <button
               key={option.id}
@@ -46,7 +54,11 @@ export function TrafficFilterBar() {
       </div>
       <div className="flex flex-col gap-1.5">
         <p className="px-0.5 text-[10px] tracking-[0.16em] text-slate-400 uppercase">{t("trafficLayers")}</p>
-        <div className="sp-scroll flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label={t("trafficLayers")}>
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="group"
+          aria-label={t("trafficLayers")}
+        >
           {LAYER_OPTIONS.map((option) => {
             const pressed = layerEnabled(filters, option.id);
             return (

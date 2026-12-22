@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import type { Locale } from "@/lib/i18n";
+import { tuneBasemapBorders } from "@/lib/map-country-layers";
 
 export const DARK_STYLE_URL =
   "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
@@ -49,4 +50,6 @@ export function tuneBasemapLabels(map: MapLibreMap, locale: Locale = "pl"): void
       map.setLayerZoomRange(layer.id, minzoom, layer.maxzoom ?? 24);
     }
   }
+
+  tuneBasemapBorders(map);
 }

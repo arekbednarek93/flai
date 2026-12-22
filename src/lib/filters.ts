@@ -17,6 +17,8 @@ export function matchesKind(aircraft: Aircraft, kind: TrafficKind): boolean {
       return aircraft.military;
     case "helicopter":
       return aircraft.icon === "helicopter";
+    case "cargo":
+      return aircraft.cargo;
     default:
       return true;
   }
@@ -61,6 +63,26 @@ export function searchAircraft(aircraft: Aircraft[], query: string, limit = 8): 
     return [];
   }
   return aircraft.filter((item) => matchesQuery(item, needle)).slice(0, limit);
+}
+
+export function activeFilterCount(filters: FlightFilters): number {
+  let count = 0;
+  if (filters.kind !== "all") {
+    count += 1;
+  }
+  if (!filters.showAirborne) {
+    count += 1;
+  }
+  if (filters.showGround) {
+    count += 1;
+  }
+  if (filters.showEmergency) {
+    count += 1;
+  }
+  if (filters.minAltFt !== 0 || filters.maxAltFt !== 50_000) {
+    count += 1;
+  }
+  return count;
 }
 
 export function layerEnabled(filters: FlightFilters, layer: TrafficLayer): boolean {

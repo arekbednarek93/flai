@@ -1,5 +1,6 @@
+import { applyAircraftIdentity, rememberAircraftIdentity } from "@/lib/aircraft-identity";
 import { TtlCache } from "@/lib/cache";
-import { haversineNm } from "@/lib/geo";
+import { clampRadiusNm, haversineNm } from "@/lib/geo";
 import {
   normalizeAdsbResponse,
   normalizeOpenSkyStates,
@@ -10,6 +11,10 @@ import type { Aircraft, DataSourceId, FlightsResponse, RawAdsbResponse } from "@
 
 const flightsCache = new TtlCache<FlightsResponse>(5000);
 const STALE_MS = 45_000;
+const ADSB_LOL_TIMEOUT_MS = 3000;
+const ADSB_FI_GAP_MS = 1200;
+let adsbFiGate = Promise.resolve();
+let adsbLolDownUntil = 0;
 
 interface FlightQuery {
   lat: number;
@@ -37,32 +42,57 @@ function withinRadius(
 }
 
 async function fetchAdsbLol(query: FlightQuery): Promise<{ aircraft: Aircraft[]; now: number }> {
+  if (Date.now() < adsbLolDownUntil) {
+    throw new UpstreamError("adsb.lol temporarily unavailable", 502);
+  }
+
   const url = query.military
     ? "https://api.adsb.lol/v2/mil"
-    : `https://api.adsb.lol/v2/point/${query.lat.toFixed(4)}/${query.lon.toFixed(4)}/${query.radiusNm}`;
-  const payload = await fetchJson<RawAdsbResponse>(url);
-  const aircraft = normalizeAdsbResponse(payload);
-  return {
-    aircraft: query.military
-      ? withinRadius(aircraft, query.lat, query.lon, query.radiusNm)
-      : aircraft,
-    now: normalizeTimestampMs(payload.now),
-  };
+    : `https://api.adsb.lol/v2/point/${query.lat.toFixed(4)}/${query.lon.toFixed(4)}/${clampRadiusNm(query.radiusNm)}`;
+  try {
+    const payload = await fetchJson<RawAdsbResponse>(url, ADSB_LOL_TIMEOUT_MS);
+    const aircraft = normalizeAdsbResponse(payload);
+    return {
+      aircraft: query.military
+        ? withinRadius(aircraft, query.lat, query.lon, query.radiusNm)
+        : aircraft,
+      now: normalizeTimestampMs(payload.now),
+    };
+  } catch (error) {
+    adsbLolDownUntil = Date.now() + 30_000;
+    throw error;
+  }
+}
+
+async function withAdsbFiGate<T>(run: () => Promise<T>): Promise<T> {
+  let release: () => void = () => {};
+  const previous = adsbFiGate;
+  adsbFiGate = new Promise((resolve) => {
+    release = resolve;
+  });
+  await previous;
+  try {
+    return await run();
+  } finally {
+    setTimeout(release, ADSB_FI_GAP_MS);
+  }
 }
 
 async function fetchAdsbFi(query: FlightQuery): Promise<{ aircraft: Aircraft[]; now: number }> {
-  const url = `https://opendata.adsb.fi/api/v2/lat/${query.lat.toFixed(4)}/lon/${query.lon.toFixed(4)}/dist/${query.radiusNm}`;
-  const payload = await fetchJson<RawAdsbResponse>(url);
-  let aircraft = normalizeAdsbResponse(payload);
-  if (query.military) {
-    aircraft = aircraft.filter((item) => item.military);
-  }
-  return { aircraft, now: normalizeTimestampMs(payload.now) };
+  return withAdsbFiGate(async () => {
+    const url = `https://opendata.adsb.fi/api/v2/lat/${query.lat.toFixed(4)}/lon/${query.lon.toFixed(4)}/dist/${clampRadiusNm(query.radiusNm)}`;
+    const payload = await fetchJson<RawAdsbResponse>(url);
+    let aircraft = normalizeAdsbResponse(payload);
+    if (query.military) {
+      aircraft = aircraft.filter((item) => item.military);
+    }
+    return { aircraft, now: normalizeTimestampMs(payload.now) };
+  });
 }
 
 async function fetchOpenSky(query: FlightQuery): Promise<{ aircraft: Aircraft[]; now: number }> {
   const box = openskyBbox(query.lat, query.lon, query.radiusNm);
-  const url = `https://opensky-network.org/api/states/all?lamin=${box.lamin}&lomin=${box.lomin}&lamax=${box.lamax}&lomax=${box.lomax}`;
+  const url = `https://opensky-network.org/api/states/all?lamin=${box.lamin}&lomin=${box.lomin}&lamax=${box.lamax}&lomax=${box.lomax}&extended=1`;
   const payload = await fetchJson<{ time?: number; states?: unknown }>(url);
   let aircraft = normalizeOpenSkyStates(payload.states);
   if (query.military) {
@@ -72,6 +102,25 @@ async function fetchOpenSky(query: FlightQuery): Promise<{ aircraft: Aircraft[];
     aircraft,
     now: normalizeTimestampMs(payload.time),
   };
+}
+
+export async function fetchSourceFlights(
+  query: FlightQuery,
+  source: DataSourceId,
+): Promise<{ aircraft: Aircraft[]; now: number }> {
+  const result =
+    source === "adsb.lol"
+      ? await fetchAdsbLol(query)
+      : source === "adsb.fi"
+        ? await fetchAdsbFi(query)
+        : await fetchOpenSky(query);
+
+  if (source === "opensky") {
+    return { ...result, aircraft: applyAircraftIdentity(result.aircraft) };
+  }
+
+  rememberAircraftIdentity(result.aircraft);
+  return { ...result, aircraft: applyAircraftIdentity(result.aircraft) };
 }
 
 async function fetchWithFallback(
@@ -108,8 +157,11 @@ export async function getFlights(query: FlightQuery): Promise<FlightsResponse> {
 
   try {
     const result = await fetchWithFallback(query);
+    if (result.source !== "opensky") {
+      rememberAircraftIdentity(result.aircraft);
+    }
     const response: FlightsResponse = {
-      aircraft: result.aircraft,
+      aircraft: applyAircraftIdentity(result.aircraft),
       source: result.source,
       fetchedAt: Date.now(),
       now: result.now,

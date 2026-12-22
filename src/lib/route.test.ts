@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { normalizeCallsign, pickCurrentLeg, routeFromVrs } from "./route";
+import {
+  normalizeCallsign,
+  pickCurrentLeg,
+  routeFromAdsbdb,
+  routeFromVrs,
+  withCurrentLeg,
+} from "./route";
 import { toRouteAirportCollection, toRouteLineCollection } from "./route-geojson";
 import type { FlightRoute, RouteAirport } from "../types/flight";
 
@@ -95,5 +101,32 @@ describe("route", () => {
   it("accepts padded callsigns and rejects invalid ones", () => {
     expect(normalizeCallsign(" lot7na ")).toBe("LOT7NA");
     expect(normalizeCallsign("!!!")).toBeNull();
+  });
+
+  it("reads an ADSBdb route and keeps the IATA flight number", () => {
+    const route = routeFromAdsbdb(
+      {
+        response: {
+          flightroute: {
+            callsign: "LOT7NA",
+            callsign_iata: "LO7NA",
+            airline: { icao: "LOT", name: "LOT Polish Airlines" },
+            origin: { icao_code: "EPWA", iata_code: "WAW", name: waw.name, municipality: "Warsaw", latitude: waw.lat, longitude: waw.lon },
+            destination: { icao_code: "LFPG", iata_code: "CDG", name: cdg.name, municipality: "Paris", latitude: cdg.lat, longitude: cdg.lon },
+          },
+        },
+      },
+      51.2,
+      14.1,
+    );
+    expect(route?.callsignIata).toBe("LO7NA");
+    expect(route?.airlineName).toBe("LOT Polish Airlines");
+    expect(
+      withCurrentLeg(
+        { ...route!, airports: [waw, cdg, jfk] },
+        45.2,
+        -30.1,
+      ).destination.icao,
+    ).toBe("KJFK");
   });
 });

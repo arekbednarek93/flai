@@ -75,6 +75,7 @@ export function AircraftTelemetrySection({
             danger={Boolean(emergency)}
           />
           <Metric label={t("military")} value={aircraft.military ? t("yes") : t("no")} />
+          <Metric label={t("cargo")} value={aircraft.cargo ? t("yes") : t("no")} />
         </dl>
       </section>
 

@@ -8,6 +8,8 @@ import {
   rasterizeSvg,
 } from "@/lib/aircraft-icons";
 import { aircraftHaloScale, aircraftIconSizeExpression } from "@/lib/aircraft-scale";
+import { ensureAtcLayers } from "@/lib/map-atc-layers";
+import { ensureCountryLayers } from "@/lib/map-country-layers";
 import { ensureRouteLayers } from "@/lib/map-route-layers";
 
 export const AIRCRAFT_SOURCE = "aircraft";
@@ -23,6 +25,8 @@ export const SELECTED_LAYER = "aircraft-selected";
 export const ROUTE_LAYER = "aircraft-route";
 export const ROUTE_AIRPORT_LAYER = "route-airport-points";
 export const ROUTE_AIRPORT_LABEL_LAYER = "route-airport-labels";
+export const USER_LOCATION_SOURCE = "user-location";
+export const USER_LOCATION_LAYER = "user-location-point";
 
 const EMPTY_POINTS: GeoJSON.FeatureCollection<GeoJSON.Point> = {
   type: "FeatureCollection",
@@ -67,6 +71,9 @@ export async function registerAircraftIcons(map: MapLibreMap): Promise<void> {
 }
 
 export function ensureRadarLayers(map: MapLibreMap): void {
+  ensureCountryLayers(map);
+  ensureAtcLayers(map);
+
   if (!map.getSource(TRAIL_SOURCE)) {
     map.addSource(TRAIL_SOURCE, { type: "geojson", data: EMPTY_LINES });
   }
@@ -81,6 +88,9 @@ export function ensureRadarLayers(map: MapLibreMap): void {
   }
   if (!map.getSource(ROUTE_AIRPORT_SOURCE)) {
     map.addSource(ROUTE_AIRPORT_SOURCE, { type: "geojson", data: EMPTY_POINTS });
+  }
+  if (!map.getSource(USER_LOCATION_SOURCE)) {
+    map.addSource(USER_LOCATION_SOURCE, { type: "geojson", data: EMPTY_POINTS });
   }
 
   ensureRouteLayers(map);
@@ -178,6 +188,38 @@ export function pulseRadarLayers(map: MapLibreMap, timestamp: number): void {
       0.1 + (Math.sin(timestamp / 340) + 1) * 0.05,
     );
   }
+}
+
+export function setUserLocationMarker(
+  map: MapLibreMap,
+  location: { lat: number; lon: number } | null,
+): void {
+  if (!map.getLayer(USER_LOCATION_LAYER)) {
+    map.addLayer({
+      id: USER_LOCATION_LAYER,
+      type: "circle",
+      source: USER_LOCATION_SOURCE,
+      paint: {
+        "circle-radius": 7,
+        "circle-color": "#67e8f9",
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#f8fafc",
+      },
+    });
+  }
+
+  setGeoJsonData(map, USER_LOCATION_SOURCE, {
+    type: "FeatureCollection",
+    features: location
+      ? [
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [location.lon, location.lat] },
+            properties: {},
+          },
+        ]
+      : [],
+  });
 }
 
 export function setGeoJsonData(

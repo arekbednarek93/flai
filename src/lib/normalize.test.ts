@@ -27,6 +27,25 @@ describe("normalize", () => {
     expect(aircraft[0]?.callsign).toBe("LOT7NA");
     expect(aircraft[0]?.emergency).toBe(true);
     expect(aircraft[0]?.icon).toBe("jet");
+    expect(aircraft[0]?.cargo).toBe(false);
+  });
+
+  it("marks cargo flights from callsign or operator", () => {
+    const aircraft = normalizeAdsbResponse({
+      ac: [
+        {
+          hex: "3c675a",
+          flight: "UPS214",
+          t: "B744",
+          ownOp: "United Parcel Service",
+          lat: 51.2,
+          lon: 19.4,
+          alt_baro: 28000,
+        },
+      ],
+    });
+
+    expect(aircraft[0]?.cargo).toBe(true);
   });
 
   it("keeps public technical ADS-B fields for the details panel", () => {
@@ -103,5 +122,16 @@ describe("normalize", () => {
     expect(aircraft[0]?.callsign).toBe("LOT7NA");
     expect(aircraft[0]?.altBaroFt ?? 0).toBeGreaterThan(3200);
     expect(aircraft[0]?.groundSpeedKt ?? 0).toBeGreaterThan(190);
+    expect(aircraft[0]?.icon).toBe("unknown");
+  });
+
+  it("maps OpenSky emitter categories onto aircraft shapes", () => {
+    const aircraft = normalizeOpenSkyStates([
+      ["abc001", "LOT7NA", "Poland", 1, 1, 21, 52, 1000, false, 100, 90, 0, null, 1100, "1000", false, 0, 4],
+      ["abc002", "RCH123", "United States", 1, 1, 21, 52, 1000, false, 100, 90, 0, null, 1100, "1000", false, 0, 6],
+      ["abc003", "HELI1", "Poland", 1, 1, 21, 52, 400, false, 40, 90, 0, null, 420, "1000", false, 0, 8],
+    ]);
+
+    expect(aircraft.map((item) => item.icon)).toEqual(["jet", "heavy", "helicopter"]);
   });
 });

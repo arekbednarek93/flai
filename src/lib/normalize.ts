@@ -1,3 +1,4 @@
+import { isCargoAircraft } from "@/lib/cargo";
 import {
   classifyIcon,
   isEmergencySquawk,
@@ -31,14 +32,16 @@ export function normalizeAircraft(raw: RawAdsbAircraft): Aircraft | null {
   const description = trimOrNull(raw.desc);
   const category = trimOrNull(raw.category ?? undefined);
   const emergency = isEmergencySquawk(squawk);
+  const callsign = trimOrNull(raw.flight);
+  const operator = trimOrNull(raw.ownOp);
 
   return {
     hex,
-    callsign: trimOrNull(raw.flight),
+    callsign,
     registration: trimOrNull(raw.r),
     typeCode,
     description,
-    operator: trimOrNull(raw.ownOp),
+    operator,
     lat,
     lon,
     altBaroFt,
@@ -53,6 +56,7 @@ export function normalizeAircraft(raw: RawAdsbAircraft): Aircraft | null {
     seenSec: finiteOrNull(raw.seen),
     seenPosSec: finiteOrNull(raw.seen_pos),
     military,
+    cargo: isCargoAircraft({ callsign, typeCode, description, operator, military }),
     icon: classifyIcon({ typeCode, category, description, military }),
     emergency,
     indicatedAirspeedKt: finiteOrNull(raw.ias),
@@ -132,7 +136,22 @@ type OpenSkyState = [
   string | null,
   boolean,
   number,
+  number?,
 ];
+
+const OPENSKY_CATEGORY: Record<number, string> = {
+  2: "A1",
+  3: "A2",
+  4: "A3",
+  5: "A4",
+  6: "A5",
+  7: "A6",
+  8: "A7",
+};
+
+function openSkyCategory(value: unknown): string | null {
+  return typeof value === "number" ? (OPENSKY_CATEGORY[value] ?? null) : null;
+}
 
 export function normalizeOpenSkyStates(states: unknown): Aircraft[] {
   if (!Array.isArray(states)) {
@@ -159,17 +178,19 @@ export function normalizeOpenSkyStates(states: unknown): Aircraft[] {
     const verticalMs = finiteOrNull(state[11]);
     const squawk = normalizeSquawk(state[14]);
     const typeCode = null;
-    const category = null;
+    const category = openSkyCategory(state[17]);
     const description = null;
     const military = false;
+    const callsign = trimOrNull(state[1] ?? undefined);
+    const operator = trimOrNull(state[2] ?? undefined);
 
     aircraft.push({
       hex,
-      callsign: trimOrNull(state[1] ?? undefined),
+      callsign,
       registration: null,
       typeCode,
       description,
-      operator: trimOrNull(state[2] ?? undefined),
+      operator,
       lat,
       lon,
       altBaroFt: onGround ? 0 : baroMeters == null ? null : baroMeters * 3.28084,
@@ -184,6 +205,7 @@ export function normalizeOpenSkyStates(states: unknown): Aircraft[] {
       seenSec: null,
       seenPosSec: null,
       military,
+      cargo: isCargoAircraft({ callsign, typeCode, description, operator, military }),
       icon: classifyIcon({ typeCode, category, description, military }),
       emergency: isEmergencySquawk(squawk),
     });
